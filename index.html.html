@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Roma Sancta — Pèlerinage à Rome</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet"/>
+<style>
+/* ── Variables ───────────────────────────────────────────── */
+:root {
+  --noir:     #090805;
+  --noir2:    #131109;
+  --noir3:    #1c1a10;
+  --or:       #c9a96e;
+  --or2:      #e2c98a;
+  --or3:      #f0e0b0;
+  --rouge:    #7a2a2a;
+  --creme:    #f5edd8;
+  --creme2:   #ede0c4;
+  --txt:      #d4c9a8;
+  --txt2:     #998866;
+  --glass:    rgba(19,17,9,0.88);
+  --glass2:   rgba(9,8,5,0.94);
+  --marbre:   rgba(201,169,110,0.07);
+  --ombre:    0 8px 40px rgba(0,0,0,0.65);
+  --gold-glow:0 0 28px rgba(201,169,110,0.18);
+  --ease:     0.35s cubic-bezier(.25,.46,.45,.94);
+  --r:        12px;
+  --r2:       20px;
+}
+
+/* ── Reset ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--noir);color:var(--txt);font-family:'EB Garamond',Georgia,serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--noir2)}
+::-webkit-scrollbar-thumb{background:var(--or);border-radius:2px}
+
+/* ── Layout ──────────────────────────────────────────────── */
+#app{display:grid;grid-template-rows:58px 1fr;height:100vh;width:100vw}
+
+/* ── Header ──────────────────────────────────────────────── */
+#hd{
+  position:relative;z-index:1000;
+  background:linear-gradient(180deg,var(--noir) 0%,rgba(9,8,5,.96) 100%);
+  border-bottom:1px solid rgba(201,169,110,.18);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;
+  backdrop-filter:blur(10px);
+}
+.hd-brand{display:flex;align-items:center;gap:10px}
+.hd-logo svg{width:30px;height:30px;filter:drop-shadow(0 0 6px rgba(201,169,110,.4))}
+.hd-title{display:flex;flex-direction:column;line-height:1}
+.hd-main{font-family:'Cinzel',serif;font-size:1.15rem;font-weight:600;color:var(--or2);letter-spacing:.12em}
+.hd-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:.65rem;color:var(--txt2);letter-spacing:.18em;margin-top:2px}
+.hd-actions{display:flex;align-items:center;gap:8px}
+.hd-stat{
+  display:flex;align-items:center;gap:7px;
+  background:var(--marbre);border:1px solid rgba(201,169,110,.14);
+  border-radius:30px;padding:5px 12px 5px 9px;cursor:pointer;
+  transition:var(--ease);user-select:none;
+}
+.hd-stat:hover{border-color:rgba(201,169,110,.38);background:rgba(201,169,110,.11)}
+.hd-stat-txt{font-family:'Cinzel',serif;font-size:.65rem;color:var(--or);letter-spacing:.04em}
+.hd-stat-icon{font-size:.8rem;color:var(--or)}
+.btn-ic{
+  width:34px;height:34px;border:1px solid rgba(201,169,110,.18);border-radius:50%;
+  background:var(--marbre);color:var(--or);font-size:.85rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:var(--ease);outline:none;
+}
+.btn-ic:hover{border-color:var(--or);background:rgba(201,169,110,.14);box-shadow:var(--gold-glow)}
+
+/* ── Carte ───────────────────────────────────────────────── */
+#map-wrap{position:relative;width:100%;height:100%;overflow:hidden}
+#map{width:100%;height:100%;background:var(--noir2)}
+.leaflet-tile{filter:brightness(.52) saturate(.35) sepia(.18)}
+.leaflet-control-zoom{border:1px solid rgba(201,169,110,.22) !important;box-shadow:var(--ombre) !important;border-radius:var(--r) !important;overflow:hidden}
+.leaflet-control-zoom a{background:var(--glass2) !important;color:var(--or) !important;border-color:rgba(201,169,110,.18) !important;font-size:.95rem !important;width:34px !important;height:34px !important;line-height:34px !important;transition:var(--ease)}
+.leaflet-control-zoom a:hover{background:rgba(201,169,110,.18) !important}
+.leaflet-attribution-flag{display:none}
+.leaflet-control-attribution{background:rgba(9,8,5,.8) !important;color:var(--txt2) !important;font-size:.58rem !important;border-radius:6px 0 0 0 !important;padding:2px 6px !important}
+.leaflet-control-attribution a{color:var(--or) !important}
+
+/* ── Marqueurs ───────────────────────────────────────────── */
+.mpin{position:relative;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.mpin:hover{transform:scale(1.15) translateY(-2px)}
+.mouter{
+  border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  border:2px solid var(--or);background:var(--glass2);
+  box-shadow:0 3px 16px rgba(0,0,0,.5),var(--gold-glow);
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--ease);backdrop-filter:blur(8px);
+}
+.mouter.sm{width:34px;height:34px}
+.mouter.md{width:40px;height:40px}
+.mouter.lg{width:46px;height:46px;border-color:var(--or2)}
+.mouter.visited{background:rgba(201,169,110,.22);border-color:var(--or2);box-shadow:0 3px 16px rgba(0,0,0,.5),0 0 18px rgba(201,169,110,.32)}
+.minner{transform:rotate(45deg);font-size:.85rem;line-height:1;user-select:none}
+.mouter.lg .minner{font-size:1rem}
+.mlabel{
+  position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);
+  white-space:nowrap;font-family:'Cinzel',serif;font-size:.5rem;color:var(--or);
+  letter-spacing:.06em;text-shadow:0 1px 4px rgba(0,0,0,.9);
+  opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.mpin:hover .mlabel{opacity:1}
+
+/* ── Panneau détail ──────────────────────────────────────── */
+#panel{
+  position:absolute;right:0;top:0;bottom:0;
+  width:min(400px,100vw);
+  background:linear-gradient(180deg,var(--noir3) 0%,var(--noir2) 100%);
+  border-left:1px solid rgba(201,169,110,.14);
+  z-index:800;display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .42s cubic-bezier(.25,.46,.45,.94);
+  box-shadow:-10px 0 50px rgba(0,0,0,.7);overflow:hidden;
+}
+#panel.open{transform:translateX(0)}
+.pimg{position:relative;height:200px;overflow:hidden;flex-shrink:0}
+.pimg img{width:100%;height:100%;object-fit:cover;filter:brightness(.68) saturate(.65);transition:transform 8s ease}
+#panel.open .pimg img{transform:scale(1.05)}
+.pimg-ov{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 35%,rgba(28,26,16,.92) 100%)}
+.pbadge{
+  position:absolute;top:12px;left:12px;
+  background:rgba(9,8,5,.85);border:1px solid rgba(201,169,110,.28);
+  border-radius:20px;padding:3px 9px;
+  font-family:'Cinzel',serif;font-size:.55rem;color:var(--or);
+  letter-spacing:.1em;backdrop-filter:blur(6px);
+}
+.pclose{
+  position:absolute;top:12px;right:12px;width:32px;height:32px;
+  border:1px solid rgba(255,255,255,.18);border-radius:50%;
+  background:rgba(9,8,5,.7);color:var(--creme);font-size:.95rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(6px);transition:var(--ease);outline:none;
+}
+.pclose:hover{border-color:var(--or);color:var(--or)}
+.pcontent{flex:1;overflow-y:auto;padding:20px 22px 96px}
+.pannee{font-family:'Cinzel',serif;font-size:.6rem;color:var(--or);letter-spacing:.2em;margin-bottom:5px;opacity:.8}
+.pnom{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:500;color:var(--creme);line-height:1.15;margin-bottom:4px}
+.pstyle{font-family:'EB Garamond',serif;font-style:italic;font-size:.82rem;color:var(--txt2);margin-bottom:16px}
+.pdiv{width:36px;height:1px;background:linear-gradient(90deg,var(--or),transparent);margin-bottom:14px}
+.pdesc{font-family:'EB Garamond',serif;font-size:.97rem;line-height:1.72;color:var(--txt);margin-bottom:20px}
+.pcite{
+  background:var(--marbre);border-left:2px solid var(--or);
+  border-radius:0 8px 8px 0;padding:12px 14px;margin-bottom:20px;
+}
+.pcite-txt{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1rem;color:var(--creme2);line-height:1.55;margin-bottom:3px}
+.pcite-src{font-family:'Cinzel',serif;font-size:.58rem;color:var(--or);letter-spacing:.14em}
+.psec{
+  font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--or);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.psec::after{content:'';flex:1;height:1px;background:rgba(201,169,110,.18)}
+.prel-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:24px}
+.prel-list li{display:flex;align-items:flex-start;gap:9px;font-family:'EB Garamond',serif;font-size:.93rem;color:var(--txt);line-height:1.4}
+.prel-list li::before{content:'✦';color:var(--or);font-size:.5rem;margin-top:5px;flex-shrink:0}
+.pactions{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:14px 20px 18px;
+  background:linear-gradient(to top,var(--noir2) 65%,transparent);
+  display:flex;gap:9px;
+}
+.btn-vis{
+  flex:1;padding:12px 14px;border-radius:var(--r);
+  font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;
+  text-transform:uppercase;cursor:pointer;transition:var(--ease);
+  outline:none;display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn-marquer{
+  background:linear-gradient(135deg,var(--or) 0%,var(--or2) 100%);
+  border:none;color:var(--noir);
+  box-shadow:0 4px 18px rgba(201,169,110,.28);
+}
+.btn-marquer:hover{box-shadow:0 6px 26px rgba(201,169,110,.48);transform:translateY(-1px)}
+.btn-marquer.done{background:linear-gradient(135deg,#2a3a20 0%,#384d28 100%);color:#7db85a;box-shadow:0 4px 14px rgba(80,140,60,.18)}
+.btn-itin{
+  background:transparent;border:1px solid rgba(201,169,110,.28);
+  color:var(--or);padding:12px 13px;flex:0 0 auto;border-radius:var(--r);
+}
+.btn-itin:hover{border-color:var(--or);background:rgba(201,169,110,.09)}
+
+/* ── Panneau stats ───────────────────────────────────────── */
+#stats{
+  position:absolute;top:66px;left:50%;
+  transform:translateX(-50%) translateY(-16px);
+  width:min(460px,calc(100vw - 28px));
+  background:var(--glass2);border:1px solid rgba(201,169,110,.18);
+  border-radius:var(--r2);box-shadow:var(--ombre),var(--gold-glow);
+  backdrop-filter:blur(20px);z-index:900;
+  opacity:0;pointer-events:none;transition:opacity .28s,transform .28s;overflow:hidden;
+}
+#stats.open{opacity:1;pointer-events:all;transform:translateX(-50%) translateY(0)}
+.stats-hd{padding:16px 22px 13px;border-bottom:1px solid rgba(201,169,110,.1);display:flex;align-items:center;justify-content:space-between}
+.stats-titre{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--or)}
+.stats-close{background:none;border:none;color:var(--txt2);cursor:pointer;font-size:1rem;padding:4px;transition:color .2s}
+.stats-close:hover{color:var(--or)}
+.stats-bd{padding:18px 22px 22px}
+.stats-big{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:300;color:var(--or2);line-height:1;margin-bottom:6px}
+.stats-big span{font-size:1.3rem;color:var(--txt2)}
+.stats-lbl{font-family:'EB Garamond',serif;font-style:italic;font-size:.88rem;color:var(--txt2);margin-bottom:11px}
+.pbar{height:2px;background:rgba(201,169,110,.14);border-radius:2px;overflow:hidden;margin-bottom:20px}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:2px;transition:width .8s cubic-bezier(.25,.46,.45,.94);box-shadow:0 0 7px rgba(201,169,110,.45)}
+.stats-list{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto}
+.sl-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;transition:background .18s;cursor:pointer}
+.sl-item:hover{background:rgba(201,169,110,.06)}
+.sl-check{width:18px;height:18px;border:1px solid rgba(201,169,110,.28);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:transparent;transition:var(--ease);flex-shrink:0}
+.sl-check.ok{background:rgba(201,169,110,.18);border-color:var(--or);color:var(--or)}
+.sl-nom{font-family:'EB Garamond',serif;font-size:.92rem;color:var(--txt);flex:1}
+.sl-type{font-family:'Cinzel',serif;font-size:.52rem;color:var(--txt2);letter-spacing:.08em;flex-shrink:0}
+
+/* ── Chargement ──────────────────────────────────────────── */
+#loading-bar{
+  position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--or),var(--or2),var(--or));
+  background-size:200% 100%;z-index:1200;
+  animation:loadSlide 1.5s ease-in-out infinite;
+  display:none;
+}
+#loading-bar.active{display:block}
+@keyframes loadSlide{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ── Filtres ─────────────────────────────────────────────── */
+.fbtn-sep{width:1px;height:20px;background:rgba(201,169,110,.2);flex-shrink:0;margin:0 2px}
+#filters{
+  position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+  z-index:700;display:flex;gap:6px;padding:7px 10px;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.13);
+  border-radius:30px;backdrop-filter:blur(16px);box-shadow:var(--ombre);
+  white-space:nowrap;
+}
+.fbtn{
+  padding:5px 13px;border:1px solid transparent;border-radius:20px;
+  background:transparent;color:var(--txt2);
+  font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.09em;
+  text-transform:uppercase;cursor:pointer;transition:var(--ease);outline:none;
+}
+.fbtn:hover,.fbtn.on{background:rgba(201,169,110,.11);border-color:rgba(201,169,110,.32);color:var(--or)}
+
+/* ── Info bulle compteur carte ───────────────────────────── */
+#map-counter{
+  position:absolute;top:70px;left:14px;z-index:700;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.18);
+  border-radius:10px;padding:8px 13px;backdrop-filter:blur(12px);
+  font-family:'Cinzel',serif;font-size:.6rem;color:var(--txt2);letter-spacing:.08em;
+  display:none;
+}
+#map-counter.loaded{display:block}
+#map-counter span{color:var(--or)}
+
+/* ── Toast ───────────────────────────────────────────────── */
+#toast{
+  position:fixed;bottom:82px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:var(--glass2);border:1px solid rgba(201,169,110,.28);
+  border-radius:30px;padding:9px 18px;
+  font-family:'EB Garamond',serif;font-size:.88rem;color:var(--creme);
+  z-index:9999;opacity:0;pointer-events:none;
+  transition:all .38s cubic-bezier(.25,.46,.45,.94);
+  backdrop-filter:blur(12px);white-space:nowrap;box-shadow:var(--ombre);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Intro ───────────────────────────────────────────────── */
+#intro{
+  position:fixed;inset:0;background:var(--noir);z-index:9000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  transition:opacity .85s ease;
+}
+#intro.out{opacity:0;pointer-events:none}
+.intro-ico{animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 10px rgba(201,169,110,.28))}50%{filter:drop-shadow(0 0 26px rgba(201,169,110,.6))}}
+.intro-t{font-family:'Cinzel',serif;font-size:2.2rem;font-weight:600;color:var(--or2);letter-spacing:.25em}
+.intro-s{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--txt2);letter-spacing:.1em}
+.intro-line{width:50px;height:1px;background:linear-gradient(90deg,transparent,var(--or),transparent);animation:lineW 2s ease-in-out infinite alternate}
+@keyframes lineW{from{width:36px;opacity:.45}to{width:70px;opacity:1}}
+.dots{display:flex;gap:5px;margin-top:6px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--or);animation:dotP 1.4s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes dotP{0%,80%,100%{transform:scale(.55);opacity:.28}40%{transform:scale(1);opacity:1}}
+
+/* ── Popup Leaflet ───────────────────────────────────────── */
+.leaflet-popup-content-wrapper{
+  background:var(--glass2) !important;border:1px solid rgba(201,169,110,.22) !important;
+  border-radius:var(--r) !important;box-shadow:var(--ombre) !important;
+  backdrop-filter:blur(12px) !important;color:var(--txt) !important;
+}
+.leaflet-popup-tip{background:var(--glass2) !important}
+.pop-nom{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:500;color:var(--creme);margin-bottom:2px}
+.pop-cat{font-family:'Cinzel',serif;font-size:.58rem;color:var(--or);letter-spacing:.1em;margin-bottom:7px}
+.pop-btn{
+  display:inline-block;padding:4px 11px;
+  background:rgba(201,169,110,.13);border:1px solid rgba(201,169,110,.28);
+  border-radius:16px;font-family:'Cinzel',serif;font-size:.58rem;
+  color:var(--or);letter-spacing:.07em;cursor:pointer;transition:var(--ease);
+}
+.pop-btn:hover{background:rgba(201,169,110,.22);border-color:var(--or)}
+
+/* ── Géolocalisation ─────────────────────────────────────── */
+#btn-geo {
+  position:absolute;bottom:80px;right:14px;z-index:700;
+  width:46px;height:46px;border-radius:50%;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.28);
+  color:var(--or);font-size:1.2rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--ombre);transition:var(--ease);outline:none;
+  backdrop-filter:blur(12px);
+}
+#btn-geo:hover{border-color:var(--or);background:rgba(201,169,110,.15);transform:scale(1.08)}
+#btn-geo.actif{background:rgba(201,169,110,.22);border-color:var(--or2);box-shadow:0 0 0 4px rgba(201,169,110,.15),var(--ombre)}
+
+#geo-panel {
+  position:absolute;bottom:136px;right:14px;z-index:700;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.2);
+  border-radius:var(--r2);padding:16px;width:200px;
+  backdrop-filter:blur(16px);box-shadow:var(--ombre);
+  display:none;
+}
+#geo-panel.open{display:block}
+.geo-titre{font-family:'Cinzel',serif;font-size:.62rem;color:var(--or);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px}
+.geo-rayons{display:flex;gap:6px;margin-bottom:12px}
+.geo-btn{
+  flex:1;padding:7px 4px;border-radius:20px;
+  background:transparent;border:1px solid rgba(201,169,110,.22);
+  color:var(--txt2);font-family:'Cinzel',serif;font-size:.6rem;
+  cursor:pointer;transition:var(--ease);outline:none;text-align:center;
+}
+.geo-btn:hover,.geo-btn.actif{background:rgba(201,169,110,.14);border-color:var(--or);color:var(--or)}
+.geo-result{font-family:'EB Garamond',serif;font-size:.88rem;color:var(--txt2);font-style:italic;text-align:center;min-height:20px}
+.geo-result strong{color:var(--or2);font-style:normal}
+
+/* Marqueur position actuelle */
+.marker-moi{
+  width:16px;height:16px;border-radius:50%;
+  background:rgba(100,160,255,.9);border:3px solid white;
+  box-shadow:0 0 0 6px rgba(100,160,255,.25),0 2px 8px rgba(0,0,0,.4);
+  animation:pulse-geo 2s ease-in-out infinite;
+}
+@keyframes pulse-geo{
+  0%,100%{box-shadow:0 0 0 4px rgba(100,160,255,.25),0 2px 8px rgba(0,0,0,.4)}
+  50%{box-shadow:0 0 0 10px rgba(100,160,255,.1),0 2px 8px rgba(0,0,0,.4)}
+}
+
+/* ── Responsive  ──────────────────────────────────────────── */
+@media(max-width:600px){
+  #hd{padding:0 10px}
+  .hd-main{font-size:.98rem}
+  .hd-sub{display:none}
+  #panel{width:100vw;top:auto;height:84vh;transform:translateY(100%);border-left:none;border-top:1px solid rgba(201,169,110,.18);border-radius:var(--r2) var(--r2) 0 0}
+  #panel.open{transform:translateY(0)}
+  .pimg{height:155px}
+  #filters{bottom:14px;max-width:calc(100vw - 20px);overflow-x:auto}
+  .intro-t{font-size:1.65rem}
+}
+.ptag {
+  display:inline-block;padding:3px 10px;border-radius:20px;
+  background:rgba(201,169,110,.1);border:1px solid rgba(201,169,110,.25);
+  font-family:'Cinzel',serif;font-size:.55rem;color:var(--or);
+  letter-spacing:.08em;text-transform:uppercase;
+}
+/* ── Statut ouverture ───────────────────────────────────────────── */
+.statut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.statut-puce {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.statut-puce.ouvert {
+  background: #4caf50;
+  box-shadow: 0 0 0 3px rgba(76,175,80,.25);
+  animation: pulseVert 2s ease-in-out infinite;
+}
+.statut-puce.ferme {
+  background: #e53935;
+  box-shadow: 0 0 0 3px rgba(229,57,53,.2);
+}
+.statut-puce.inconnu {
+  background: var(--txt2);
+}
+@keyframes pulseVert {
+  0%,100% { box-shadow: 0 0 0 2px rgba(76,175,80,.25); }
+  50%      { box-shadow: 0 0 0 5px rgba(76,175,80,.12); }
+}
+.statut-txt {
+  font-family: 'Cinzel', serif;
+  font-size: .6rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.statut-txt.ouvert { color: #66bb6a; }
+.statut-txt.ferme  { color: #ef5350; }
+.statut-txt.inconnu{ color: var(--txt2); }
+.statut-horaire {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: .78rem;
+  color: var(--txt2);
+  margin-left: 2px;
+}
+
+/* ── Badges / Gamification ──────────────────────────────────── */
+.badges-section { margin-bottom: 20px; }
+.badges-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.badge-item {
+  border-radius: var(--r);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  transition: var(--ease);
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+.badge-item.locked {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+}
+.badge-item.unlocked {
+  background: linear-gradient(135deg, rgba(201,169,110,.18) 0%, rgba(201,169,110,.08) 100%);
+  border: 1px solid rgba(201,169,110,.4);
+  box-shadow: 0 0 20px rgba(201,169,110,.1);
+}
+.badge-item.unlocked::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(201,169,110,.06), transparent);
+}
+.badge-icone {
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: var(--ease);
+}
+.badge-item.locked .badge-icone { filter: grayscale(1); opacity: .35; }
+.badge-item.unlocked .badge-icone { filter: drop-shadow(0 0 8px rgba(201,169,110,.6)); }
+.badge-nom {
+  font-family: 'Cinzel', serif;
+  font-size: .58rem;
+  letter-spacing: .08em;
+  line-height: 1.3;
+  color: var(--creme2);
+}
+.badge-item.locked .badge-nom { color: var(--txt2); }
+.badge-progress {
+  font-family: 'Cinzel', serif;
+  font-size: .55rem;
+  color: var(--or);
+  letter-spacing: .05em;
+}
+.badge-item.locked .badge-progress { color: var(--txt2); opacity: .6; }
+.badge-check {
+  position: absolute; top: 6px; right: 6px;
+  font-size: .65rem; color: var(--or);
+  opacity: 0; transition: var(--ease);
+}
+.badge-item.unlocked .badge-check { opacity: 1; }
+.badge-bar {
+  width: 100%; height: 2px;
+  background: rgba(255,255,255,.07);
+  border-radius: 2px; overflow: hidden;
+}
+.badge-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--or), var(--or2));
+  border-radius: 2px;
+  transition: width .8s cubic-bezier(.25,.46,.45,.94);
+}
+.badge-item.unlocked .badge-bar { background: rgba(201,169,110,.2); }
+
+/* Animation déverrouillage */
+@keyframes badgeUnlock {
+  0%   { transform: scale(.8); opacity: 0; }
+  60%  { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.badge-item.just-unlocked { animation: badgeUnlock .5s cubic-bezier(.34,1.56,.64,1); }
+
+/* ── Barre de recherche ─────────────────────────────────── */
+#search-wrap{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  z-index:750;width:min(360px,calc(100vw - 130px));
+}
+#search-input{
+  width:100%;padding:10px 40px 10px 18px;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.25);
+  border-radius:30px;color:var(--creme);
+  font-family:'EB Garamond',serif;font-size:1rem;
+  backdrop-filter:blur(16px);box-shadow:var(--ombre);
+  outline:none;transition:var(--ease);
+}
+#search-input::placeholder{color:var(--txt2)}
+#search-input:focus{
+  border-color:rgba(201,169,110,.6);
+  box-shadow:var(--ombre),0 0 0 3px rgba(201,169,110,.1);
+}
+.search-icon{
+  position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  color:var(--or);font-size:1rem;pointer-events:none;
+}
+#search-results{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;
+  background:var(--glass2);border:1px solid rgba(201,169,110,.2);
+  border-radius:var(--r);backdrop-filter:blur(20px);
+  box-shadow:var(--ombre);overflow:hidden;
+  max-height:300px;overflow-y:auto;display:none;
+}
+#search-results.open{display:block}
+.sr-item{
+  display:flex;align-items:center;gap:10px;padding:11px 16px;
+  cursor:pointer;border-bottom:1px solid rgba(201,169,110,.07);
+  transition:background .15s;
+}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover,.sr-item:focus{background:rgba(201,169,110,.1);outline:none}
+.sr-icone{font-size:.85rem;flex-shrink:0;width:22px;text-align:center}
+.sr-nom{font-family:'EB Garamond',serif;font-size:.95rem;color:var(--creme);flex:1;line-height:1.3}
+.sr-cat{font-family:'Cinzel',serif;font-size:.52rem;color:var(--or);letter-spacing:.07em;flex-shrink:0}
+.sr-relique{font-family:'EB Garamond',serif;font-style:italic;font-size:.78rem;color:var(--txt2);display:block;margin-top:1px}
+.sr-nom mark{background:rgba(201,169,110,.22);color:var(--or2);border-radius:2px;padding:0 2px}
+.sr-empty{padding:16px;font-family:'EB Garamond',serif;font-style:italic;font-size:.9rem;color:var(--txt2);text-align:center}
+
+</style>
+  <!-- PWA -->
+  <meta name="theme-color" content="#090805"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Roma Sancta"/>
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Roma+Sancta%22%2C%22short_name%22%3A%22Roma+Sancta%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23090805%22%2C%22theme_color%22%3A%22%23090805%22%7D"/>
+
+</head>
+<body>
+
+<!-- Intro -->
+<div id="intro">
+  <div class="intro-ico">
+    <svg width="58" height="58" viewBox="0 0 58 58" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e2c98a"/>
+          <stop offset="100%" stop-color="#c9a96e"/>
+        </linearGradient>
+      </defs>
+      <rect x="25" y="6" width="8" height="46" fill="url(#g1)" rx="1"/>
+      <rect x="10" y="20" width="38" height="8" fill="url(#g1)" rx="1"/>
+      <circle cx="29" cy="29" r="2.5" fill="#090805" opacity=".55"/>
+      <circle cx="29" cy="29" r="1.2" fill="url(#g1)"/>
+    </svg>
+  </div>
+  <div class="intro-line"></div>
+  <div class="intro-t">Roma Sancta</div>
+  <div class="intro-s">Compagnon de Pèlerinage</div>
+  <div class="intro-line"></div>
+  <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- App -->
+<div id="app">
+
+  <!-- Header -->
+  <header id="hd">
+    <div class="hd-brand">
+      <div class="hd-logo">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#e2c98a"/>
+              <stop offset="100%" stop-color="#c9a96e"/>
+            </linearGradient>
+          </defs>
+          <rect x="13.5" y="3" width="5" height="26" fill="url(#g2)" rx=".5"/>
+          <rect x="6" y="12" width="20" height="5" fill="url(#g2)" rx=".5"/>
+        </svg>
+      </div>
+      <div class="hd-title">
+        <span class="hd-main">Roma Sancta</span>
+        <span class="hd-sub">Compagnon de Pèlerinage</span>
+      </div>
+    </div>
+    <div class="hd-actions">
+      <button class="btn-ic" id="btn-install" onclick="installerApp()" title="Installer l'app" style="display:none">⬇</button>
+      <div class="hd-stat" id="btn-stats" title="Mes visites">
+        <span class="hd-stat-icon">☩</span>
+        <span class="hd-stat-txt" id="stat-txt">— / —</span>
+      </div>
+      <button class="btn-ic" onclick="toast('Roma Sancta · Données OpenStreetMap · Pèlerinage à Rome')" title="À propos">✦</button>
+    </div>
+  </header>
+
+  <!-- Carte -->
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div id="loading-bar"></div>
+
+    <!-- Bouton géolocalisation -->
+    <button id="btn-geo" title="Autour de moi">📍</button>
+
+    <!-- Panneau proximité -->
+    <div id="geo-panel">
+      <div class="geo-titre">Autour de moi</div>
+      <div class="geo-rayons">
+        <button class="geo-btn actif" data-r="500">500 m</button>
+        <button class="geo-btn" data-r="1000">1 km</button>
+        <button class="geo-btn" data-r="2000">2 km</button>
+      </div>
+      <div class="geo-result" id="geo-result">—</div>
+    </div>
+
+    <!-- Barre de recherche -->
+    <div id="search-wrap">
+      <input id="search-input" type="text" placeholder="Rechercher une basilique, un saint…" autocomplete="off" spellcheck="false"/>
+      <span class="search-icon">⌕</span>
+      <div id="search-results"></div>
+    </div>
+
+    <!-- Compteur lieux chargés -->
+    <div id="map-counter">
+      <span id="counter-n">0</span> lieux chargés
+    </div>
+
+    <!-- Panneau détail -->
+    <aside id="panel">
+      <div class="pimg">
+        <img id="p-img" src="" alt="" loading="lazy"/>
+        <div class="pimg-ov"></div>
+        <div class="pbadge" id="p-badge"></div>
+        <button class="pclose" id="btn-close">✕</button>
+      </div>
+      <div class="pcontent">
+        <p class="pannee" id="p-annee"></p>
+        <div class="statut-wrap" id="p-statut-wrap" style="display:none">
+          <div class="statut-puce" id="p-statut-puce"></div>
+          <span class="statut-txt" id="p-statut-txt"></span>
+          <span class="statut-horaire" id="p-statut-horaire"></span>
+        </div>
+        <h2 class="pnom" id="p-nom"></h2>
+        <p class="pstyle" id="p-style"></p>
+        <div class="pdiv"></div>
+        <p class="pdesc" id="p-desc"></p>
+        <!-- Tags visuels -->
+        <div id="p-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px"></div>
+
+        <blockquote class="pcite">
+          <p class="pcite-txt" id="p-cite"></p>
+          <cite class="pcite-src" id="p-src"></cite>
+        </blockquote>
+        <div class="psec" id="p-sec-saints" style="margin-bottom:10px">Saints associés</div>
+        <ul class="prel-list" id="p-saints" style="margin-bottom:20px"></ul>
+
+        <div class="psec" id="p-sec-titre">Reliques & Trésors</div>
+        <ul class="prel-list" id="p-info"></ul>
+      </div>
+      <div class="pactions">
+        <button class="btn-vis btn-marquer" id="btn-mark">☩ Marquer comme visité</button>
+        <button class="btn-vis btn-itin" id="btn-itin" title="Itinéraire">↗</button>
+      </div>
+    </aside>
+
+    <!-- Panneau stats -->
+    <div id="stats">
+      <div class="stats-hd">
+        <span class="stats-titre">Mon Pèlerinage</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="btn-reset" title="Réinitialiser" style="background:none;border:none;color:var(--txt2);cursor:pointer;font-size:.7rem;font-family:'Cinzel',serif;letter-spacing:.08em;padding:4px 8px;border:1px solid rgba(201,169,110,.15);border-radius:10px;transition:var(--ease)" onmouseover="this.style.color='var(--rouge-doux)'" onmouseout="this.style.color='var(--txt2)'">↺ Reset</button>
+          <button class="stats-close" id="stats-close">✕</button>
+        </div>
+      </div>
+      <div class="stats-bd">
+        <div class="stats-big" id="s-frac">0<span> / 0</span></div>
+        <p class="stats-lbl" id="s-lbl">Votre pèlerinage commence ici</p>
+        <div class="pbar"><div class="pbar-fill" id="s-bar" style="width:0%"></div></div>
+        <!-- Badges -->
+        <div class="badges-section">
+          <div class="psec" style="margin-bottom:12px">Badges</div>
+          <div class="badges-grid" id="badges-grid"></div>
+        </div>
+
+        <div class="psec" style="margin-bottom:12px">Lieux</div>
+        <div class="stats-list" id="s-list"></div>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <nav id="filters">
+      <button class="fbtn on" data-f="tous">Tous</button>
+      <button class="fbtn" data-f="majeures">⛪ Majeures</button>
+      <button class="fbtn" data-f="basiliques">🏛 Mineures</button>
+      <button class="fbtn" data-f="catacombes">⚰ Catacombes</button>
+      <div class="fbtn-sep"></div>
+      <button class="fbtn" data-f="passion">✝ Passion</button>
+      <button class="fbtn" data-f="tombe-saint">☩ Tombes</button>
+      <button class="fbtn" data-f="mosaïque">◈ Mosaïques</button>
+      <button class="fbtn" data-f="caravage">🎨 Caravage</button>
+      <button class="fbtn" data-f="bernin">◉ Bernin</button>
+      <button class="fbtn" data-f="borromini">◎ Borromini</button>
+      <button class="fbtn" data-f="panorama">⌖ Panorama</button>
+      <button class="fbtn" data-f="rare">✦ Insolites</button>
+      <div class="fbtn-sep"></div>
+      <button class="fbtn" data-f="visites">✓ Visités</button>
+      <button class="fbtn" data-f="nonvisites">○ À visiter</button>
+    </nav>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ================================================================
+// ROMA SANCTA — Application
+// Données automatiques via OpenStreetMap / Overpass API
+// ================================================================
+
+// ── État ────────────────────────────────────────────────────────
+const S = {
+  map: null,
+  lieux: [],         // tous les lieux chargés
+  markers: {},       // { osm_id: leaflet marker }
+  actif: null,       // lieu actif
+  visites: new Set(),
+  filtre: 'tous',
+};
+
+// ── LocalStorage ────────────────────────────────────────────────
+// ── Sauvegarde complète dans localStorage ───────────────────────
+// Clé unique 'rs_data' pour tout l'état persistant
+function sauvegarder() {
+  try {
+    const data = {
+      visites:  [...S.visites],
+      filtre:   S.filtre,
+      zoom:     S.map ? S.map.getZoom() : 14,
+      center:   S.map ? [S.map.getCenter().lat, S.map.getCenter().lng] : [41.8929, 12.482],
+      version:  2,
+    };
+    localStorage.setItem('rs_data', JSON.stringify(data));
+  } catch(e) { /* file:// peut bloquer localStorage — silencieux */ }
+}
+
+function charger() {
+  try {
+    const raw = localStorage.getItem('rs_data');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.visites) S.visites = new Set(data.visites);
+    if (data.filtre)  S.filtre  = data.filtre;
+    if (data.zoom)    S._savedZoom   = data.zoom;
+    if (data.center)  S._savedCenter = data.center;
+  } catch(e) { S.visites = new Set(); }
+}
+
+// Alias pour compat avec le reste du code
+function saveVisites() { sauvegarder(); }
+function loadVisites()  { charger(); }
+
+// ── Toast ────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, dur=3200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── Mise à jour stat header ──────────────────────────────────────
+function updateHeader() {
+  document.getElementById('stat-txt').textContent =
+    S.lieux.length ? `${S.visites.size} / ${S.lieux.length}` : '— / —';
+}
+
+// ── Requête Overpass API ─────────────────────────────────────────
+// On demande TOUTES les églises, basiliques, cathédrales de Rome
+// ================================================================
+// BASILIQUES ET SANCTUAIRES DE ROME — Coordonnées GPS intégrées
+// Plus aucune dépendance externe pour la géolocalisation
+// ================================================================
+
+const LIEUX_ROME = [
+
+  // ══════════════════════════════════════════════════════
+  // BASILIQUES MAJEURES
+  // ══════════════════════════════════════════════════════
+  { nom:"Basilique Saint-Pierre",              alt:"Basilique Saint-Pierre de Rome",              lat:41.9022, lng:12.4539, cat:"basilique-majeure",
+    annee:"324–1626", style:"Renaissance & Baroque",
+    saints:["saint Pierre apôtre","saint Jean Chrysostome","Pie X","Jean XXIII"],
+    tags:["renaissance","baroque","reliques","tombe-saint","michel-ange","bernin","raphael","coupole","incontournable","pierre-paul"] },
+
+  { nom:"Basilique Saint-Jean-de-Latran",      alt:"Basilique Saint-Jean-de-Latran",            lat:41.8859, lng:12.5057, cat:"basilique-majeure",
+    annee:"314", style:"Baroque (Borromini, 1646)",
+    saints:["saint Pierre apôtre","saint Paul apôtre","saint Jean-Baptiste"],
+    tags:["baroque","borromini","paléochrétien","reliques","tombe-saint","mosaïque","cathedrale","passion","pierre-paul","incontournable"] },
+
+  { nom:"Basilique Sainte-Marie-Majeure",      alt:"Basilique Sainte-Marie-Majeure",                lat:41.8978, lng:12.4994, cat:"basilique-majeure",
+    annee:"432", style:"Paléochrétien & Baroque",
+    saints:["saint Jérôme","saint Matthieu (partiel)"],
+    tags:["paléochrétien","baroque","mosaïque","mariale","reliques","tombe-saint","icone","passion","incontournable"] },
+
+  { nom:"Basilique Saint-Paul-hors-les-Murs",  alt:"Basilique Saint-Paul-hors-les-Murs",             lat:41.8588, lng:12.4769, cat:"basilique-majeure",
+    annee:"386", style:"Néoclassique (reconstruit 1823)",
+    saints:["saint Paul apôtre","sainte Brigitte de Suède","saint Timothée"],
+    tags:["néoclassique","paléochrétien","reliques","tombe-saint","mosaïque","cloître","pierre-paul","incontournable"] },
+
+  // ══════════════════════════════════════════════════════
+  // BASILIQUES MINEURES
+  // ══════════════════════════════════════════════════════
+  { nom:"Sainte-Croix-de-Jérusalem",           alt:"Basilique Sainte-Croix-de-Jérusalem",          lat:41.8878, lng:12.5143, cat:"basilique-mineure",
+    annee:"325", style:"Baroque (1743)",
+    saints:["sainte Hélène impératrice"],
+    tags:["baroque","paléochrétien","reliques","passion","vraie-croix","couronne-epines","incontournable"] },
+
+  { nom:"Saint-Laurent-hors-les-Murs",         alt:"Basilique Saint-Laurent-hors-les-Murs",           lat:41.9056, lng:12.5143, cat:"basilique-mineure",
+    annee:"330", style:"Paléochrétien & Médiéval",
+    saints:["saint Laurent martyr","saint Étienne protomartyr","saint Hippolyte"],
+    tags:["paléochrétien","médiéval","reliques","tombe-saint","mosaïque","martyr"] },
+
+  { nom:"Saint-Sébastien-hors-les-Murs",       alt:"Basilique Saint-Sébastien-hors-les-Murs",        lat:41.8380, lng:12.5018, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque (1612)",
+    saints:["saint Sébastien martyr","saint Fabien pape"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","catacombe","martyr","pierre-paul","via-appia"] },
+
+  { nom:"Saint-Clément",                       alt:"San Clemente al Laterano",            lat:41.8895, lng:12.5042, cat:"basilique-mineure",
+    annee:"IVe s. / XIIe s.", style:"Médiéval",
+    saints:["saint Clément Ier pape","saint Ignace d'Antioche"],
+    tags:["médiéval","paléochrétien","reliques","tombe-saint","mosaïque","archéologie","mithraïsme","souterrain","rare","incontournable"] },
+
+  { nom:"Sainte-Sabine",                       alt:"Basilique Sainte-Sabine",           lat:41.8839, lng:12.4784, cat:"basilique-mineure",
+    annee:"422", style:"Paléochrétien",
+    saints:["sainte Sabine martyre","saint Dominique de Guzmán"],
+    tags:["paléochrétien","dominicain","reliques","tombe-saint","porte-sculptée","sobre","rare"] },
+
+  { nom:"Sainte-Marie-du-Trastevere",          alt:"Basilique Sainte-Marie-du-Trastevere",           lat:41.8898, lng:12.4697, cat:"basilique-mineure",
+    annee:"IIIe s. / XIIe s.", style:"Médiéval & Baroque",
+    saints:["saint Calixte pape"],
+    tags:["médiéval","mosaïque","mariale","byzantine","dorée","reliques","tombe-saint","incontournable"] },
+
+  { nom:"Sainte-Marie-in-Cosmedin",            alt:"Santa Maria in Cosmedin",             lat:41.8882, lng:12.4817, cat:"basilique-mineure",
+    annee:"VIe s.", style:"Médiéval",
+    saints:[],
+    tags:["médiéval","byzantine","bocca-della-verita","cosmatesque","reliques","rare"] },
+
+  { nom:"Sainte-Cécile-du-Trastevere",         alt:"Basilique Sainte-Cécile-du-Trastevere",         lat:41.8876, lng:12.4712, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque (XVIIIe s.)",
+    saints:["sainte Cécile patronne des musiciens","saint Valérien","saint Tiburce"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","martyr","statue","maderno","incontournable"] },
+
+  { nom:"Saints-Quatre-Couronnés",             alt:"Santi Quattro Coronati",              lat:41.8882, lng:12.5028, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Médiéval",
+    saints:["les Quatre Saints Couronnés martyrs"],
+    tags:["médiéval","reliques","tombe-saint","fresques","fortifié","martyr","rare"] },
+
+  { nom:"Saint-Chrysogone",                    alt:"San Crisogono (Rome)",                       lat:41.8894, lng:12.4707, cat:"basilique-mineure",
+    annee:"IVe s. / XIIe s.", style:"Baroque (1626)",
+    saints:["saint Chrysogone martyr"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","archéologie","souterrain","rare"] },
+
+  { nom:"Sainte-Agnès-hors-les-Murs",          alt:"Basilique Sainte-Agnès-hors-les-Murs",           lat:41.9175, lng:12.5197, cat:"basilique-mineure",
+    annee:"625", style:"Byzantine",
+    saints:["sainte Agnès vierge et martyre","sainte Émerentienne"],
+    tags:["byzantine","paléochrétien","mosaïque","reliques","tombe-saint","catacombe","martyr","rare"] },
+
+  { nom:"Saint-Pancrace",                      alt:"San Pancrazio (Rome)",                       lat:41.8817, lng:12.4593, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque (XVIIe s.)",
+    saints:["saint Pancrace martyr"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","martyr","catacombe"] },
+
+  { nom:"Sainte-Anastasie",                    alt:"Sant'Anastasia al Palatino",          lat:41.8881, lng:12.4855, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque",
+    saints:["sainte Anastasie martyre"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","martyr"] },
+
+  { nom:"Saints-Nérée-et-Achillée",            alt:"Santi Nereo e Achilleo",              lat:41.8836, lng:12.4943, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Nérée martyr","saint Achillée martyr","sainte Domitille"],
+    tags:["paléochrétien","reliques","tombe-saint","martyr","cosmatesque","rare"] },
+
+  { nom:"Saint-Marc-l'Évangéliste",            alt:"Basilique Saint-Marc-l'Évangéliste",lat:41.8954, lng:12.4814, cat:"basilique-mineure",
+    annee:"336", style:"Renaissance",
+    saints:["saint Marc évangéliste"],
+    tags:["renaissance","paléochrétien","mosaïque","reliques","tombe-saint","cosmateque"] },
+
+  { nom:"Sainte-Praxède",                      alt:"Basilique Sainte-Praxède",                      lat:41.8961, lng:12.4998, cat:"basilique-mineure",
+    annee:"822", style:"Byzantine",
+    saints:["sainte Praxède","sainte Pudentienne"],
+    tags:["byzantine","mosaïque","reliques","tombe-saint","passion","colonne-flagellation","or","incontournable"] },
+
+  { nom:"Sainte-Pudentienne",                  alt:"Basilique Sainte-Pudentienne",                    lat:41.8970, lng:12.4981, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["sainte Pudentienne"],
+    tags:["paléochrétien","mosaïque","reliques","rare","plus-ancienne-mosaïque","incontournable"] },
+
+  { nom:"Saints-Jean-et-Paul",                 alt:"Santi Giovanni e Paolo al Celio",     lat:41.8869, lng:12.4943, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Médiéval",
+    saints:["saint Jean martyr","saint Paul martyr"],
+    tags:["médiéval","reliques","tombe-saint","martyr","archéologie","souterrain"] },
+
+  { nom:"Saint-Barthélemy-à-l'Ile",            alt:"Basilique Saint-Barthélemy de l'Île Tibérine",            lat:41.8903, lng:12.4779, cat:"basilique-mineure",
+    annee:"998", style:"Médiéval & Baroque",
+    saints:["saint Barthélemy apôtre","saint Adalbert"],
+    tags:["médiéval","baroque","reliques","tombe-saint","île-tibérine"] },
+
+  { nom:"Sainte-Marie-de-la-Minerve",          alt:"Basilique Sainte-Marie-de-la-Minerve",           lat:41.8986, lng:12.4779, cat:"basilique-mineure",
+    annee:"XIIIe s.", style:"Gothique",
+    saints:["sainte Catherine de Sienne","Fra Angelico (Bienheureux)"],
+    tags:["gothique","reliques","tombe-saint","catherine-sienne","fra-angelico","dominicain","michel-ange","rare","incontournable"] },
+
+  { nom:"Saint-Augustin",                      alt:"Basilique Saint-Augustin de Rome",       lat:41.8994, lng:12.4733, cat:"basilique-mineure",
+    annee:"1483", style:"Renaissance",
+    saints:["sainte Monique mère de saint Augustin"],
+    tags:["renaissance","reliques","tombe-saint","caravage","raphael","icone","mariale","incontournable"] },
+
+  { nom:"Saint-Louis-des-Français",            alt:"Basilique Saint-Louis-des-Français",              lat:41.8994, lng:12.4731, cat:"basilique-mineure",
+    annee:"1589", style:"Maniériste",
+    saints:["saint Louis IX roi de France","sainte Clotilde"],
+    tags:["maniérisme","caravage","reliques","tombe-saint","peinture","français","incontournable"] },
+
+  { nom:"Sainte-Marie-du-Peuple",              alt:"Basilique Sainte-Marie-du-Peuple",              lat:41.9107, lng:12.4763, cat:"basilique-mineure",
+    annee:"1477", style:"Renaissance",
+    saints:["saint Grégoire de Nazianze"],
+    tags:["renaissance","caravage","raphael","bernin","reliques","tombe-saint","peinture","chapelle-chigi","incontournable"] },
+
+  { nom:"Sainte-Marie-de-la-Victoire",         alt:"Basilique Sainte-Marie-de-la-Victoire",          lat:41.9043, lng:12.4939, cat:"basilique-mineure",
+    annee:"1605", style:"Baroque",
+    saints:["sainte Thérèse d'Avila (sculpture)"],
+    tags:["baroque","bernin","sculpture","extase-sainte-therese","carme","incontournable"] },
+
+  { nom:"Saint-Pierre-aux-Liens",              alt:"Basilique Saint-Pierre-aux-Liens",               lat:41.8939, lng:12.4949, cat:"basilique-mineure",
+    annee:"442", style:"Renaissance",
+    saints:["sept martyrs Maccabées"],
+    tags:["renaissance","reliques","tombe-saint","michel-ange","moïse","chaînes-pierre","passion","incontournable"] },
+
+  { nom:"Saint-Pierre-en-Montorio",            alt:"Basilique Saint-Pierre-en-Montorio",              lat:41.8839, lng:12.4664, cat:"basilique-mineure",
+    annee:"XVe s.", style:"Renaissance",
+    saints:["saint Pierre apôtre (lieu du martyre selon tradition)"],
+    tags:["renaissance","bramante","tempietto","reliques","tombe-saint","martyr","panorama"] },
+
+  { nom:"Saint-Sylvestre-in-Capite",           alt:"San Silvestro in Capite",             lat:41.9030, lng:12.4800, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Jean-Baptiste (chef, tradition)","sainte Dorothée"],
+    tags:["baroque","reliques","tombe-saint","jean-baptiste","rare","incontournable"] },
+
+  { nom:"Le Gesù",                             alt:"Il Gesù",                     lat:41.8960, lng:12.4803, cat:"basilique-mineure",
+    annee:"1584", style:"Baroque",
+    saints:["saint François Xavier","saint Robert Bellarmin"],
+    tags:["baroque","jésuite","reliques","tombe-saint","trompe-loeil","plafond-doré","ignace","incontournable"] },
+
+  { nom:"Saint-Ignace-de-Loyola",              alt:"Église Saint-Ignace-de-Loyola de Rome",              lat:41.8989, lng:12.4796, cat:"basilique-mineure",
+    annee:"1626", style:"Baroque",
+    saints:["saint Luigi Gonzague","saint Jean Berchmans"],
+    tags:["baroque","jésuite","reliques","tombe-saint","trompe-loeil","pozzo","illusionnisme","incontournable"] },
+
+  { nom:"Saint-François-à-Ripa",               alt:"San Francesco a Ripa",               lat:41.8873, lng:12.4695, cat:"basilique-mineure",
+    annee:"XIIIe s.", style:"Baroque",
+    saints:["saint François d'Assise (cellule)"],
+    tags:["baroque","bernin","reliques","franciscain","rare"] },
+
+  { nom:"Sainte-Marie-de-l'Ara Coeli",         alt:"Basilique Sainte-Marie-de-l'Ara Coeli",             lat:41.8946, lng:12.4826, cat:"basilique-mineure",
+    annee:"Xe s.", style:"Médiéval & Gothique",
+    saints:[],
+    tags:["médiéval","gothique","reliques","icone","bambino","franciscain","incontournable"] },
+
+  { nom:"Saints-Côme-et-Damien",               alt:"Basilique des Saints-Côme-et-Damien",              lat:41.8920, lng:12.4868, cat:"basilique-mineure",
+    annee:"527", style:"Paléochrétien",
+    saints:["saint Côme martyr","saint Damien martyr"],
+    tags:["paléochrétien","mosaïque","byzantine","reliques","tombe-saint","forum-romain","rare"] },
+
+  { nom:"Saint-Georges-au-Vélabre",            alt:"Basilique Saint-Georges-au-Vélabre",              lat:41.8895, lng:12.4836, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Georges martyr"],
+    tags:["paléochrétien","médiéval","reliques","tombe-saint","sobre","archéologie"] },
+
+  { nom:"Saint-Nicolas-en-Prison",             alt:"Basilique Saint-Nicolas-en-Prison",               lat:41.8901, lng:12.4810, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Médiéval",
+    saints:["saint Nicolas de Myre"],
+    tags:["médiéval","archéologie","temples-romains","reliques","colonnes","rare"] },
+
+  { nom:"Sainte-Marie-in-Campitelli",          alt:"Santa Maria in Campitelli",           lat:41.8912, lng:12.4806, cat:"basilique-mineure",
+    annee:"1667", style:"Baroque",
+    saints:[],
+    tags:["baroque","mariale","icone","reliques"] },
+
+  { nom:"Saint-Jean-des-Florentins",           alt:"Basilique Saint-Jean-des-Florentins",         lat:41.8985, lng:12.4665, cat:"basilique-mineure",
+    annee:"1519", style:"Renaissance & Baroque",
+    saints:[],
+    tags:["renaissance","baroque","borromini","michel-ange","crypte"] },
+
+  { nom:"Sant'Andrea della Valle",             alt:"Basilique Sant'Andrea della Valle",             lat:41.8964, lng:12.4722, cat:"basilique-mineure",
+    annee:"1608", style:"Baroque",
+    saints:[],
+    tags:["baroque","coupole","fresques","opéra-tosca","theatins"] },
+
+  { nom:"Saint-Laurent-in-Lucina",             alt:"Basilique Saint-Laurent-in-Lucina",               lat:41.9057, lng:12.4793, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Laurent martyr"],
+    tags:["paléochrétien","baroque","reliques","martyr","gril-laurent","passion"] },
+
+  { nom:"Saint-Laurent-in-Damaso",             alt:"Basilique Saint-Laurent-in-Damaso",               lat:41.8968, lng:12.4686, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Renaissance",
+    saints:["saint Laurent martyr"],
+    tags:["renaissance","baroque","reliques","martyr","tombe-saint"] },
+
+  { nom:"Saint-Eustache",                      alt:"Sant'Eustachio",                      lat:41.8988, lng:12.4749, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Eustache martyr"],
+    tags:["baroque","reliques","tombe-saint","martyr"] },
+
+  { nom:"Saint-Grégoire-le-Grand",             alt:"San Gregorio Magno al Celio",         lat:41.8857, lng:12.4943, cat:"basilique-mineure",
+    annee:"575", style:"Baroque",
+    saints:["saint Grégoire le Grand"],
+    tags:["baroque","médiéval","reliques","tombe-saint","grégoire","monachisme"] },
+
+  { nom:"Sainte-Balbine",                      alt:"Santa Balbina",          lat:41.8836, lng:12.4907, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["sainte Balbine martyre"],
+    tags:["paléochrétien","reliques","tombe-saint","sobre","rare"] },
+
+  { nom:"Saints-Marcellin-et-Pierre",          alt:"Santi Marcellino e Pietro",           lat:41.8900, lng:12.5120, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Marcellin martyr","saint Pierre exorciste martyr"],
+    tags:["paléochrétien","reliques","tombe-saint","catacombe","martyr"] },
+
+  { nom:"Sainte-Marie-des-Anges",              alt:"Basilique Sainte-Marie-des-Anges-et-des-Martyrs",            lat:41.9030, lng:12.4966, cat:"basilique-mineure",
+    annee:"1563", style:"Renaissance (Michel-Ange)",
+    saints:[],
+    tags:["renaissance","michel-ange","thermes","méridienne","grandiose","incontournable"] },
+
+  { nom:"Saint-Bernard-aux-Thermes",           alt:"San Bernardo alle Terme",             lat:41.9013, lng:12.4960, cat:"basilique-mineure",
+    annee:"1598", style:"Renaissance",
+    saints:[],
+    tags:["renaissance","thermes","coupole","sobre"] },
+
+  { nom:"Saint-Onuphre-au-Janicule",           alt:"Sant'Onofrio al Gianicolo",           lat:41.8920, lng:12.4611, cat:"basilique-mineure",
+    annee:"1439", style:"Renaissance",
+    saints:["saint Onuphre ermite"],
+    tags:["renaissance","reliques","ermite","panorama"] },
+
+  { nom:"Saint-Jean-à-la-Porte-Latine",        alt:"San Giovanni a Porta Latina",         lat:41.8773, lng:12.5010, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Médiéval",
+    saints:["saint Jean l'Évangéliste (miracle)"],
+    tags:["médiéval","paléochrétien","reliques","tombe-saint","jean-évangéliste","miracle","rare"] },
+
+  { nom:"Saints-Boniface-et-Alexis",           alt:"Santi Bonifacio e Alessio",           lat:41.8836, lng:12.4779, cat:"basilique-mineure",
+    annee:"VIe s.", style:"Médiéval",
+    saints:["saint Alexis pèlerin","saint Boniface martyr"],
+    tags:["médiéval","reliques","tombe-saint","pèlerin","martyr"] },
+
+  { nom:"Sainte-Marie-in-Via",                 alt:"Santa Maria in Via",                  lat:41.9012, lng:12.4842, cat:"basilique-mineure",
+    annee:"1594", style:"Baroque",
+    saints:[],
+    tags:["baroque","mariale","icone","miracle","puits"] },
+
+  { nom:"Angelo-in-Pescheria",                 alt:"Sant'Angelo in Pescheria",            lat:41.8919, lng:12.4793, cat:"basilique-mineure",
+    annee:"755", style:"Médiéval",
+    saints:[],
+    tags:["médiéval","portique-octavie","archéologie","reliques","rare"] },
+
+  { nom:"Trinité-des-Monts",                   alt:"Trinité-des-Monts",                   lat:41.9058, lng:12.4828, cat:"basilique-mineure",
+    annee:"1585", style:"Renaissance",
+    saints:["saint François de Paule"],
+    tags:["renaissance","français","escalier-espagne","panorama","icone"] },
+
+  { nom:"Saint-André-au-Quirinal",             alt:"Basilique Saint-André-au-Quirinal",            lat:41.9005, lng:12.4892, cat:"basilique-mineure",
+    annee:"1678", style:"Baroque (Bernin)",
+    saints:["saint Stanislas Kostka (gisant)"],
+    tags:["baroque","bernin","jésuite","reliques","tombe-saint","ellipse","chef-doeuvre","stanislas-kostka","gisant","incontournable"] },
+
+  { nom:"Saint-Charles-aux-Quatre-Fontaines",  alt:"Basilique Saint-Charles-aux-Quatre-Fontaines",      lat:41.9013, lng:12.4893, cat:"basilique-mineure",
+    annee:"1641", style:"Baroque (Borromini)",
+    saints:["saint Charles Borromée"],
+    tags:["baroque","borromini","reliques","tombe-saint","géometrie","chef-doeuvre","minuscule","rare","incontournable"] },
+
+  { nom:"Saint-Sylvestre-au-Quirinal",         alt:"San Silvestro al Quirinale",          lat:41.8998, lng:12.4878, cat:"basilique-mineure",
+    annee:"XVIe s.", style:"Baroque",
+    saints:[],
+    tags:["baroque","reliques","fresques"] },
+
+  { nom:"Saints-Apôtres",                      alt:"Santi Apostoli",                      lat:41.8976, lng:12.4826, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque (XVIIIe s.)",
+    saints:["saint Philippe apôtre","saint Jacques le Mineur apôtre"],
+    tags:["baroque","paléochrétien","reliques","tombe-saint","apôtres","pierre-paul"] },
+
+  { nom:"Saint-Étienne-le-Rond",               alt:"Basilique Saint-Étienne-le-Rond",               lat:41.8866, lng:12.4955, cat:"basilique-mineure",
+    annee:"468–483", style:"Paléochrétien",
+    saints:["saint Étienne protomartyr"],
+    tags:["paléochrétien","circulaire","martyrologe","fresques","rare","incontournable"] },
+
+  { nom:"Saints-Ambroise-et-Charles",          alt:"Santi Ambrogio e Carlo al Corso",     lat:41.9060, lng:12.4788, cat:"basilique-mineure",
+    annee:"1612", style:"Baroque",
+    saints:["saint Charles Borromée (tête et bras)","saint Ambroise de Milan"],
+    tags:["baroque","reliques","tombe-saint","charles-borromee","coupole","incontournable"] },
+
+  { nom:"Sainte-Marie-Transpontine",           alt:"Santa Maria in Traspontina",          lat:41.9023, lng:12.4580, cat:"basilique-mineure",
+    annee:"1587", style:"Baroque",
+    saints:["saint Pierre apôtre","saint Paul apôtre (tradition)"],
+    tags:["baroque","reliques","martyr","pierre-paul","colonnes","passion"] },
+
+  { nom:"Sainte-Marie-de-Lorette",             alt:"Santa Maria di Loreto (Rome)",               lat:41.9000, lng:12.4820, cat:"basilique-mineure",
+    annee:"1507", style:"Renaissance",
+    saints:[],
+    tags:["renaissance","mariale","sangallo","coupole"] },
+
+  { nom:"Saint-Théodore",                      alt:"San Teodoro (Rome)",             lat:41.8896, lng:12.4843, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Théodore martyr soldat"],
+    tags:["paléochrétien","byzantine","mosaïque","circulaire","rare","tombe-saint"] },
+
+  { nom:"Saint-Vital",                         alt:"San Vitale (Rome)",                          lat:41.8989, lng:12.4955, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Vital martyr"],
+    tags:["paléochrétien","reliques","tombe-saint","martyr"] },
+
+  { nom:"Sainte-Marie-de-la-Paix",             alt:"Basilique Sainte-Marie-de-la-Paix",             lat:41.8992, lng:12.4717, cat:"basilique-mineure",
+    annee:"1482", style:"Renaissance & Baroque",
+    saints:[],
+    tags:["renaissance","baroque","raphael","bramante","cloître","fresques","rare","incontournable"] },
+
+  { nom:"Chiesa Nuova",                        alt:"Santa Maria in Vallicella",          lat:41.8986, lng:12.4706, cat:"basilique-mineure",
+    annee:"1599", style:"Baroque",
+    saints:["saint Philippe Néri fondateur de l'Oratoire"],
+    tags:["baroque","philippe-neri","rubens","reliques","tombe-saint","oratoire","nacre","sept-eglises","incontournable"] },
+
+  { nom:"Sainte-Marie-in-Domnica",             alt:"Basilique Sainte-Marie-in-Domnica",             lat:41.8862, lng:12.4968, cat:"basilique-mineure",
+    annee:"IXe s.", style:"Paléochrétien & Byzantine",
+    saints:[],
+    tags:["paléochrétien","byzantine","mosaïque","IXe","rare","or","incontournable"] },
+
+  { nom:"Saint-Martin-aux-Monts",              alt:"San Martino ai Monti",               lat:41.8948, lng:12.4998, cat:"basilique-mineure",
+    annee:"IIIe s.", style:"Baroque",
+    saints:["saint Martin de Tours (tradition)"],
+    tags:["paléochrétien","archéologie","structures-antiques","fresques","souterrain","rare"] },
+
+  { nom:"Sainte-Prisque",                      alt:"Santa Prisca",                       lat:41.8841, lng:12.4808, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque",
+    saints:["sainte Prisque martyre"],
+    tags:["paléochrétien","mithraïsme","archéologie","souterrain","rare","martyr","tombe-saint"] },
+
+  { nom:"Panthéon — Sainte-Marie-des-Martyrs", alt:"Panthéon de Rome", lat:41.8986, lng:12.4768, cat:"basilique-mineure",
+    annee:"609 (consacré)", style:"Antique (125 apr. J.-C.)",
+    saints:["Raphaël (tombeau)"],
+    tags:["antique","paléochrétien","raphael","reliques","tombe-saint","coupole","incontournable","rare"] },
+
+  { nom:"Sainte-Marie-in-Via-Lata",            alt:"Basilique Sainte-Marie-in-Via-Lata",            lat:41.8983, lng:12.4808, cat:"basilique-mineure",
+    annee:"IVe s.", style:"Baroque (Cortone, 1650)",
+    saints:["saint Paul apôtre (tradition)","saint Luc évangéliste (tradition)"],
+    tags:["paléochrétien","baroque","tombe-saint","paul-demeure","luc","crypte","epîtres","souterrain","rare","incontournable"] },
+
+  // ══════════════════════════════════════════════════════
+  // SANCTUAIRES
+  // ══════════════════════════════════════════════════════
+  { nom:"Sanctuaire de la Madonna del Divino Amore", alt:"Sanctuaire de la Madonna del Divino Amore", lat:41.7574, lng:12.5016, cat:"sanctuaire",
+    annee:"1740", style:"Moderne",
+    saints:[],
+    tags:["mariale","pèlerinage","icone"] },
+
+  { nom:"Sanctuaire de la Scala Santa",        alt:"Scala Sancta",         lat:41.8856, lng:12.5063, cat:"sanctuaire",
+    annee:"IVe s.", style:"Baroque (1589)",
+    saints:[],
+    tags:["reliques","passion","escalier-pilate","sancta-sanctorum","icone","rare","incontournable"] },
+
+  // ══════════════════════════════════════════════════════
+  // ABBAYES
+  // ══════════════════════════════════════════════════════
+  { nom:"Abbaye des Trois-Fontaines",          alt:"Abbaye des Trois-Fontaines",           lat:41.8380, lng:12.4691, cat:"abbatiale",
+    annee:"VIe s.", style:"Cistercien",
+    saints:["saint Paul apôtre (lieu du martyre)"],
+    tags:["cistercien","paléochrétien","reliques","tombe-saint","paul-martyre","sources-miraculeuses","retraite","incontournable"] },
+
+  { nom:"Abbaye Saint-Paul-aux-Trois-Fontaines",alt:"Abbaye des Trois-Fontaines", lat:41.8375, lng:12.4683, cat:"abbatiale",
+    annee:"VIe s.", style:"Cistercien",
+    saints:["saint Vincent","saint Anastase"],
+    tags:["cistercien","paléochrétien","reliques","tombe-saint","paul-martyre","sources"] },
+
+  // ══════════════════════════════════════════════════════
+  // CATACOMBES
+  // ══════════════════════════════════════════════════════
+  { nom:"Catacombes de Saint-Calixte",         alt:"Catacombes de Callixte",           lat:41.8555, lng:12.5117, cat:"catacombe",
+    annee:"IIe s.", style:"Paléochrétien",
+    saints:["sainte Cécile (corps découvert ici)","16 papes martyrs"],
+    tags:["catacombe","paléochrétien","tombe-saint","papes-martyrs","cécile","via-appia","archéologie","incontournable"] },
+
+  { nom:"Catacombes de Sainte-Priscille",      alt:"Catacombes de Priscille",              lat:41.9282, lng:12.5122, cat:"catacombe",
+    annee:"IIe s.", style:"Paléochrétien",
+    saints:["nombreux papes martyrs"],
+    tags:["catacombe","paléochrétien","tombe-saint","vierge-marie","papes-martyrs","via-salaria","rare","incontournable"] },
+
+  { nom:"Catacombes de Saint-Sébastien",       alt:"Catacombes de Sébastien",         lat:41.8384, lng:12.5022, cat:"catacombe",
+    annee:"IIe s.", style:"Paléochrétien",
+    saints:["saint Sébastien martyr"],
+    tags:["catacombe","paléochrétien","tombe-saint","pierre-paul","via-appia","archéologie","incontournable"] },
+
+  // ══════════════════════════════════════════════════════
+  // LIEUX DE CULTE À RELIQUES NOTABLES
+  // ══════════════════════════════════════════════════════
+  { nom:"Saint-Joseph-des-Charpentiers",       alt:"San Giuseppe dei Falegnami",          lat:41.8934, lng:12.4858, cat:"eglise-reliques",
+    annee:"1508", style:"Baroque",
+    saints:["saint Pierre apôtre (prison)","saint Paul apôtre (prison)"],
+    tags:["baroque","reliques","tombe-saint","prison-mamertine","pierre-paul","source","passion"] },
+
+  { nom:"Saint-André-des-Fratte",              alt:"Sant'Andrea delle Fratte",            lat:41.9032, lng:12.4826, cat:"eglise-reliques",
+    annee:"XVIIe s.", style:"Baroque",
+    saints:[],
+    tags:["baroque","bernin","icone","apparition-mariale","conversion"] },
+
+  { nom:"Saint-Sauveur-in-Lauro",              alt:"San Salvatore in Lauro",              lat:41.8990, lng:12.4685, cat:"eglise-reliques",
+    annee:"XVIe s.", style:"Renaissance",
+    saints:["saint Nicolas de Tolentino"],
+    tags:["renaissance","reliques","tombe-saint","cloître","pèlerinage"] },
+
+  { nom:"San Lorenzo in Fonte",                alt:"San Lorenzo in Fonte",                lat:41.8954, lng:12.5012, cat:"eglise-reliques",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Laurent martyr"],
+    tags:["paléochrétien","reliques","tombe-saint","martyr","source-miraculeuse","prison","passion"] },
+
+  { nom:"San Vito in Macello",                 alt:"San Vito in Macello",                 lat:41.8948, lng:12.5013, cat:"eglise-reliques",
+    annee:"IVe s.", style:"Paléochrétien",
+    saints:["saint Guy (Vitus) martyr"],
+    tags:["paléochrétien","reliques","tombe-saint","martyr","guérison"] },
+
+  { nom:"Saint-Pantaléon",                     alt:"San Pantaleo de' Librari",                        lat:41.8963, lng:12.4724, cat:"eglise-reliques",
+    annee:"XVIe s.", style:"Baroque",
+    saints:["saint Pantaléon médecin-martyr"],
+    tags:["baroque","reliques","tombe-saint","médecin-martyr","piariste"] },
+
+  { nom:"Sainte-Marie-du-Suffrage",            alt:"Santa Maria del Suffragio",           lat:41.8993, lng:12.4764, cat:"eglise-reliques",
+    annee:"XVIIe s.", style:"Baroque",
+    saints:[],
+    tags:["baroque","purgatoire","ex-voto","âmes","confrérie","rare"] },
+
+  { nom:"Saint-Benoît-in-Piscinula",           alt:"San Benedetto in Piscinula",          lat:41.8886, lng:12.4709, cat:"eglise-reliques",
+    annee:"VIe s.", style:"Médiéval",
+    saints:["saint Benoît de Norcia"],
+    tags:["médiéval","bénédictin","reliques","tombe-saint","cellule-benoit","cloche-ancienne","rare"] },
+
+  { nom:"Domine Quo Vadis",                    alt:"Domine quo vadis",          lat:41.8560, lng:12.5118, cat:"eglise-reliques",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Pierre apôtre (apparition du Christ)"],
+    tags:["paléochrétien","reliques","apparition-christ","pierre","via-appia","rare","incontournable"] },
+
+  { nom:"Saint-Laurent-in-Panisperna",         alt:"San Lorenzo in Panisperna",           lat:41.8963, lng:12.4956, cat:"eglise-reliques",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Laurent martyr (lieu exact du supplice)"],
+    tags:["paléochrétien","reliques","tombe-saint","laurent-martyre","gril","fourneau","passion","rare","incontournable"] },
+
+  { nom:"San Paolo alla Regola",               alt:"San Paolo alla Regola",               lat:41.8942, lng:12.4747, cat:"eglise-reliques",
+    annee:"IVe s.", style:"Baroque",
+    saints:["saint Paul apôtre (demeure traditionnelle)"],
+    tags:["baroque","reliques","paul-demeure","tradition","souterrain","rare"] },
+
+  { nom:"Sainte-Marie-de-la-Consolation",      alt:"Santa Maria della Consolazione (Rome)",      lat:41.8907, lng:12.4820, cat:"eglise-reliques",
+    annee:"XVe s.", style:"Baroque",
+    saints:[],
+    tags:["baroque","mariale","icone","reliques","condamnés","rare"] },
+
+  { nom:"Saint-Jean-Baptiste-des-Génois",      alt:"San Giovanni Battista dei Genovesi",  lat:41.8981, lng:12.4650, cat:"eglise-reliques",
+    annee:"XVIe s.", style:"Renaissance",
+    saints:["saint Jean-Baptiste"],
+    tags:["renaissance","cloître","reliques","génois"] },
+
+  { nom:"Saint-Marcel-au-Corso",               alt:"San Marcello al Corso",               lat:41.8997, lng:12.4816, cat:"eglise-reliques",
+    annee:"XVe s.", style:"Baroque",
+    saints:["saint Filippo Benizi"],
+    tags:["baroque","reliques","tombe-saint","crucifix-miraculeux","peste"] },
+];;// ── Reliques et trésors spirituels — données vérifiées ───────────
+const RELIQUES = {
+  "basilique saint-pierre":                    ["Tombeau de saint Pierre apôtre","Chaînes de saint Pierre","Voile de Véronique (tradition)","Reliques de nombreux papes","Lance de Longin (tradition)"],
+  "basilique saint-jean-de-latran":            ["Têtes de saint Pierre et saint Paul (reliquaires)","Table de la Cène (tradition)","Fragments de la Vraie Croix","Reliques de saint Jean-Baptiste"],
+  "basilique sainte-marie-majeure":            ["Reliques du Saint Berceau de Jésus","Icône Salus Populi Romani (attribuée à saint Luc)","Reliques de saint Jérôme","Corps de saint Matthieu (partie)"],
+  "basilique saint-paul-hors-les-murs":        ["Tombeau de saint Paul apôtre","Chaînes de saint Paul","Corps de sainte Brigitte de Suède","Reliques de saint Timothée"],
+  "sainte-croix-de-jérusalem":                 ["Fragment de la Vraie Croix","Titulus Crucis (inscription INRI)","Deux épines de la Couronne d'épines","Clou de la Passion","Doigt de saint Thomas (tradition)","Terre de Jérusalem"],
+  "saint-laurent-hors-les-murs":               ["Corps de saint Laurent martyr","Corps de saint Étienne protomartyr","Corps de saint Hippolyte","Reliques de sainte Cyriaque"],
+  "saint-sébastien-hors-les-murs":             ["Corps de saint Sébastien martyr","Reliques de saint Fabien pape","Lieu de vénération primitive de Pierre et Paul","Colonne de la flagellation (fragment)"],
+  "saint-clément-du-latran":                   ["Corps de saint Clément Ier pape et martyr","Reliques de saint Ignace d'Antioche (fragments)","Temple mithriaque du IIe siècle en sous-sol"],
+  "sainte-sabine-de-l'aventin":                ["Corps de sainte Sabine martyre","Pierre lancée par le diable (tradition dominicaine)","Portes en cyprès du Ve siècle","Oranger planté par saint Dominique (tradition)"],
+  "sainte-marie-du-trastevere":                ["Reliques de saint Calixte","Mosaïques byzantines du XIIe siècle","Source d'huile miraculeuse (Fons Olei, tradition)"],
+  "sainte-cécile-du-trastevere":               ["Corps de sainte Cécile patronne de la musique","Corps de saint Valérien et saint Tiburce","Statue de sainte Cécile par Stefano Maderno (1599)"],
+  "sainte-praxède":                            ["Reliques de sainte Praxède et sainte Pudentienne","Colonne de la flagellation du Christ (fragment)","Mosaïques byzantines du IXe siècle"],
+  "sainte-pudentienne":                        ["Tradition de la maison du sénateur Pudens, hôte de saint Pierre","Parmi les plus anciennes mosaïques chrétiennes (IVe s.)","Reliques de sainte Pudentienne"],
+  "saints-quatre-couronnés":                   ["Corps des Quatre Saints Couronnés (martyrs)","Chapelle de Saint-Sylvestre avec fresques médiévales","Forteresse pontificale médiévale"],
+  "sainte-agnès-hors-les-murs":                ["Corps de sainte Agnès vierge et martyre","Corps de sainte Émerentienne","Catacombes de sainte Agnès","Mausolée de Constantina (fille de Constantin)"],
+  "saints-nérée-et-achillée":                  ["Corps de saint Nérée et saint Achillée martyrs","Reliques de sainte Domitilla","Chaire épiscopale antique (IXe s.)"],
+  "sainte-marie-de-la-minerve":                ["Corps de sainte Catherine de Sienne (patronne d'Italie)","Corps du Bienheureux Fra Angelico","Tombeau du pape Léon X"],
+  "saint-augustin-au-champ-de-mars":           ["Corps de sainte Monique, mère de saint Augustin","Vierge de l'Accouchement (Madonna del Parto) très vénérée","Tableau de saint Matthieu par le Caravage"],
+  "saint-louis-des-français":                  ["Reliques de saint Louis IX roi de France","Reliques de sainte Clotilde","Cycle de saint Matthieu par le Caravage (3 tableaux)"],
+  "sainte-marie-du-peuple":                    ["Chapelle Chigi décorée par Raphaël","Tableaux du Caravage (Conversion de saint Paul, Crucifixion de saint Pierre)","Corps de saint Grégoire de Nazianze (partiel)"],
+  "saint-pierre-aux-liens":                    ["Chaînes de saint Pierre (relique principale)","Tombeau de Jules II avec le Moïse de Michel-Ange","Reliques de sept martyrs Maccabées"],
+  "saint-pierre-en-montorio":                  ["Lieu traditionnel du martyre de saint Pierre (crucifié la tête en bas)","Tempietto de Bramante (1502), chef-d'œuvre de la Renaissance","Reliques de martyrs franciscains"],
+  "saint-sylvestre-in-capite":                 ["Chef de saint Jean-Baptiste (relique principale, tradition ancienne)","Reliques de nombreux martyrs romains","Reliques de sainte Dorothée"],
+  "le gesù (église du saint-nom-de-jésus)":    ["Bras droit de saint François Xavier","Corps du Bienheureux Pierre Canisius","Chambre de saint Ignace de Loyola (attenante)","Tombeau de saint Robert Bellarmin"],
+  "saint-ignace-de-loyola":                    ["Corps de saint Luigi Gonzague","Corps de saint Jean Berchmans","Reliques de saint Ignace de Loyola (fragments)","Plafond en trompe-l'œil d'Andrea Pozzo"],
+  "sainte-marie-de-l'ara-cœli":               ["Icône de la Vierge attribuée à saint Luc","Santo Bambino (Enfant Jésus) vénéré","Reliques de sainte Hélène (fragments)"],
+  "saints-côme-et-damien":                     ["Corps de saint Côme et saint Damien, médecins martyrs","Mosaïque absidale du VIe siècle","Crèche napolitaine du XVIIIe siècle"],
+  "saint-georges-au-vélabre":                  ["Reliques de saint Georges martyr (tête et épée selon tradition)","Reliques de saint Sébastien","Église du IVe siècle reconstruite au VIIe"],
+  "saint-nicolas-en-prison":                   ["Reliques de martyrs chrétiens","Construite sur trois temples romains républicains","Colonnes antiques visibles dans les murs"],
+  "saint-jean-à-la-porte-latine":              ["Lieu du miracle : saint Jean plongé dans l'huile bouillante sans être blessé","Chapelle mémoriale du IVe siècle","Mosaïques et fresques médiévales"],
+  "saint-andré-au-quirinal":                   ["Corps de saint Stanislas Kostka (incorruptible)","Chef-d'œuvre du Bernin (1658–1670)","Lieu de formation des jésuites"],
+  "saint-charles-aux-quatre-fontaines":        ["Reliques de saint Charles Borromée","Chef-d'œuvre de Borromini (1634–1641)","Crypte avec ossements des fondateurs"],
+  "saint-marc-l'évangéliste-au-capitole":      ["Reliques de saint Marc évangéliste (tradition)","Mosaïque absidale du IXe siècle","Lié au pape Grégoire IV"],
+  "sainte-marie-des-anges-et-des-martyrs":     ["Corps de saintes Cyrille et Méthode (reliques)","Construite dans les thermes de Dioclétien par Michel-Ange","Méridienne solaire du XVIIIe siècle"],
+  "saint-grégoire-le-grand-au-cœlius":         ["Lieu où saint Grégoire vécut et fonda son monastère","Reliques de saint Grégoire le Grand","Table de pierre où le saint nourrissait les pauvres"],
+  "sainte-balbine-de-l'aventin":               ["Corps de sainte Balbine vierge et martyre","Chaire du pape Grégoire le Grand","Plaque funéraire de l'évêque Alfano"],
+  "saints-marcellin-et-pierre":                ["Corps de saint Marcellin et saint Pierre martyrs","Fresque du IVe siècle dans les catacombes adjacentes"],
+  "saint-onuphre-au-janicule":                 ["Corps du Bienheureux Pietro Gambacorta","Tradition liée à l'ermite Onuphre","Vue sur Rome depuis le Janicule"],
+  "saints-boniface-et-alexis":                 ["Corps de saint Alexis, pèlerin et pénitent","Corps de saint Boniface martyr","Puits dans lequel saint Alexis aurait caché des reliques"],
+  "sanctuaire de la scala santa":              ["Escalier de Pilate monté par Jésus (tradition)","28 marches gravies à genoux par les pèlerins","Sancta Sanctorum : chapelle privée des papes","Icône acheiropoïète du Christ"],
+  "abbaye des trois-fontaines":                ["Lieu traditionnel du martyre de saint Paul décapité","Trois sources miraculeuses (tradition)","Corps de saint Zénobe (fragments)","Église de la Crucifixion de saint Pierre"],
+  "domine quo vadis":                          ["Pierre avec l'empreinte des pieds du Christ (copie)","Lieu de l'apparition du Christ à saint Pierre fuyant Rome","Pèlerinage sur la Via Appia Antica"],
+  "saint-marcel-au-corso":                     ["Crucifix miraculeux du XVe siècle, survivant à l'incendie de 1519","Procession du crucifix pour arrêter la peste de Rome (1522)","Corps de saint Filippo Benizi"],
+  "saint-joseph-des-charpentiers":             ["Carcer Mamertinus (prison Mamertine) juste en dessous","Lieu de détention de saint Pierre et saint Paul","Pierre où saint Pierre fut enchaîné (tradition)","Source miraculeuse jaillie lors de la prière de Pierre"],
+  "saint-andré-des-fratte":                    ["Apparition de la Vierge du Miracle à Alphonse Ratisbonne (1842)","Deux anges originaux du Bernin","Lieu de conversion de nombreux pèlerins"],
+  "saint-sauveur-in-lauro":                    ["Reliques de saint Nicolas de Tolentino","Lieu de pèlerinage des Marchigiani","Cloître de la Renaissance","Tombeau du pape Eugène IV"],
+  "saint-laurent-à-la-source":                 ["Fontaine miraculeuse jaillie lors de l'emprisonnement de saint Laurent","Lieu de sa détention avant son martyre","Reliques de martyrs des premiers siècles"],
+  "saint-guy-in-macello":                      ["Reliques de saint Guy (Vitus) martyr du IVe siècle","Tradition de guérisons miraculeuses","Vestiges archéologiques romains en sous-sol"],
+  "saint-pantaléon":                           ["Reliques de saint Pantaléon médecin et martyr","Patronat de l'ordre des Piaristes","Bibliothèque historique des Piaristes"],
+  "sainte-marie-du-suffrage":                  ["Tradition de prières pour les âmes du purgatoire","Images ex-voto des âmes du purgatoire","Confrérie du Suffragio fondée au XVIIe siècle"],
+  "san lorenzo in fonte":                      ["Fontaine miraculeuse jaillie lors de l\'emprisonnement de saint Laurent","Lieu de sa détention avant son martyre","Reliques de martyrs des premiers siècles"],
+  "san vito in macello":                        ["Reliques de saint Guy (Vitus) martyr du IVe siècle","Tradition de guérisons miraculeuses","Vestiges archéologiques romains en sous-sol"],
+  "sant\'angelo in pescheria":                  ["Construite dans le portique d\'Octavie","Lieu de prédication pour les Juifs de Rome au Moyen Âge","Vestiges du théâtre de Marcellus adjacent","Colonnes antiques incorporées dans la façade"],
+  "catacombes et basilique saint-calixte":      ["Catacombes de Saint-Calixte : tombeau de 16 papes des IIIe-IVe siècles","Corps de sainte Cécile (découvert ici en 821)","Crypte des papes","Crypte de sainte Lucine (IIe s.)"],
+  "il gesù":                                    ["Bras droit de saint François Xavier","Corps du Bienheureux Pierre Canisius","Chambre de saint Ignace de Loyola (attenante)","Tombeau de saint Robert Bellarmin"],
+  "santa maria in via":                         ["Relique associée au miracle du puits (icône de la Vierge jaillie de l\'eau)","Eau miraculeuse vénérée depuis le XIIIe siècle","Lieu de pèlerinage mariale"],
+    "saint-benoît-in-piscinula":                 ["Cellule traditionnelle de saint Benoît de Norcia","Plus petite cloche médiévale de Rome (XIIe s.)","Mosaïque de saint Benoît","Lieu fondateur de la spiritualité bénédictine à Rome"],
+  "sainte-marie-de-la-paix":                   ["Fresques des Sibylles par Raphaël (1514) dans la chapelle Chigi","Cloître de Bramante (1500–1504), premier chef-d'œuvre de la Renaissance romaine","Reliques de saint Nicolas de Tolentino","Icône miraculeuse de la Vierge de la Paix"],
+  "sainte-marie-in-vallicella":                ["Corps de saint Philippe Néri (fondateur de l'Oratoire)","Reliques de saint Grégoire VII","Tableaux de Rubens (maître-autel)","Lieu de fondation de la Congrégation de l'Oratoire"],
+  "sainte-marie-in-domnica":                   ["Mosaïque absidale du IXe s. : Vierge à l'Enfant entourée d'anges — parmi les plus belles de Rome","Fontaine de la Navicella (copie antique) devant l'église","Reliques de sainte Praxède et sainte Pudentienne","Construction sur une domus ecclesiae du IIe siècle"],
+  "san paolo alla regola":                     ["Tradition de la maison où saint Paul résida en résidence surveillée","Citerne romaine du Ier siècle en sous-sol","Vestiges de la demeure antique encore visibles","Lieu de pèlerinage paulinien depuis le Moyen Âge"],
+  "saint-martin-aux-monts":                    ["Structures de l'ancien titulus Equitii (IIIe s.) en sous-sol","Fresques de Gaspard Dughet (paysages) dans la nef","Colonnes antiques réemployées dans la nef","Crypte avec colonnes romaines du IIIe siècle"],
+  "sainte-prisque":                            ["Mithræum du IIe siècle parmi les mieux conservés de Rome","Tradition : maison des parents de saint Pierre","Corps de sainte Prisca vierge et martyre","Couche archéologique du Ier au IVe siècle visible en visite"],
+  "chiesa nuova — sainte-marie-in-vallicella":  ["Corps de saint Philippe Néri sous l'autel de la chapelle de gauche (chapelle entièrement incrustée de nacre)","Tableaux de Rubens (trois œuvres majeures dont la Présentation de Jésus au Temple)","Reliques de saint Grégoire VII","Lieu de fondation de la Congrégation de l'Oratoire (1564) — origine du pèlerinage des 7 Églises"],
+  "saint-marc-l'évangéliste":                  ["Reliques de saint Marc l'Évangéliste","Mosaïque absidale du IXe siècle","Colonnes de granit égyptien","Fondée par le pape Marc en 336 sur le lieu de sa demeure"],
+  "catacombes de sainte-priscille":             ["Plus anciennes représentations de la Vierge Marie (début IIIe s.)","Tombeaux de nombreux papes martyrs des premiers siècles (dont Marcellin, Évariste, Anthère)","Chapelle grecque (IIe s.) avec scènes de l'Ancien Testament","On l'appelle la Reine des Catacombes — 13 km de galeries"],
+  "catacombes de saint-sébastien":              ["Lieu de dépôt des corps de saint Pierre et saint Paul pendant les persécutions","Graffiti des pèlerins invoquant Pierre et Paul (IIIe s.) — parmi les plus anciens témoignages chrétiens","Corps de saint Sébastien martyr dans la basilique au-dessus","Tombe de saint Quirinus évêque de Siscia"],
+  "saint-laurent-in-panisperna":                ["Lieu exact du martyre de saint Laurent (10 août 258)","Grille et fourneau du supplice conservés dans l'église","Pierre sur laquelle saint Laurent fut posé après son martyre","Fontaine miraculeuse jaillie selon la tradition lors de son agonie"],
+  "sainte-marie-in-via-lata":                   ["Crypte du Ier-IIe siècle : tradition de la maison où saint Paul fut en résidence surveillée","Saint Luc y aurait prêché et peint l'icône de la Vierge conservée dans l'église","Saint Paul y aurait écrit ses épîtres de captivité (Ph, Col, Ép, Phm)","Vestiges archéologiques d'un entrepôt impérial du Ier siècle"],
+  "panthéon — sainte-marie-des-martyrs":       ["Tombeau de Raphaël","Tombeaux des rois Vittorio Emanuele II et Humbert Ier","Reliques de nombreux martyrs (transférées depuis le Panthéon d'Agrippa au VIIe s.)","Coupole antique non surpassée pendant 1300 ans","Oculus ouvert : lieu de méditation unique"],
+  "basilique des saints-apôtres":              ["Corps de saint Philippe apôtre et saint Jacques le Mineur","Crypte du Ve siècle avec mosaïques","Lieu de pèlerinage lié aux douze apôtres","Corps de saint Eugène pape (fragments)"],
+  "saint-étienne-le-rond":                     ["Plus ancienne église à plan circulaire de Rome (Ve s.)","Fresques du martyrologe chrétien (scènes de martyres)","Corps de saint Étienne premier martyr (tradition)","Colonnes de granit provenant de thermes romains"],
+  "sainte-marie-de-lorette":                   ["Réplique de la Santa Casa de Lorette","Patronne des architectes et des aviateurs","Couronnement de la Vierge de Lorette (tradition)","Chef-d'œuvre architectural de Sangallo le Jeune"],
+  "saints-ambroise-et-charles-au-corso":       ["Corps de saint Charles Borromée (tête et bras)","Reliques de saint Ambroise de Milan (fragments)","Cœur de saint Charles Borromée conservé dans un reliquaire","Trésor de reliques des martyrs milanais"],
+  "sainte-marie-transpontine":                 ["Tradition du lieu de détention de saint Pierre et saint Paul avant leur martyre","Reliques des deux premières victimes du Colisée","Colonnes auxquelles furent attachés les martyrs","Lieu de pèlerinage sur la rive droite du Tibre"],
+  "saint-théodore-au-palatin":                 ["Corps de saint Théodore martyr soldat","Une des plus anciennes diacories chrétiennes de Rome","Mosaïque absidale du VIe siècle","Fondée par le pape Symmaque (498-514)"],
+  "sainte-marie-de-la-consolation":            ["Icône miraculeuse de la Consolation (XVe s.)","Lieu de dévotion des condamnés à mort","Hôpital médiéval adjacent","Tableau de la Vierge ayant consolé un condamné selon la tradition"],
+};
+
+// Retourne les reliques connues d'un lieu selon son nom
+function getReliques(nom) {
+  // Normaliser : minuscules, sans accents, sans apostrophes ni ponctuation
+  function norm(s) {
+    return s.toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')  // enlever accents
+      .replace(/[''`]/g, '')                               // enlever apostrophes
+      .replace(/[^a-z0-9 ]/g, ' ')                        // autres -> espace
+      .replace(/\s+/g, ' ').trim();
+  }
+  const cleNorm = norm(nom);
+  for (const [k, v] of Object.entries(RELIQUES)) {
+    const kNorm = norm(k);
+    if (cleNorm === kNorm) return v;           // match exact
+    if (cleNorm.includes(kNorm)) return v;     // nom contient la clé
+    if (kNorm.includes(cleNorm)) return v;     // clé contient le nom
+    // Match sur les mots principaux (au moins 3 mots en commun)
+    const motsNom = cleNorm.split(' ').filter(w => w.length > 3);
+    const motsClé = kNorm.split(' ').filter(w => w.length > 3);
+    const communs = motsNom.filter(w => motsClé.includes(w));
+    if (communs.length >= 2) return v;
+  }
+  return [];
+}
+
+// ── Fetch résumé Wikipedia FR (avec fallback IT) ─────────────────
+async function fetchWikiResume(nom) {
+  // Utilise l'API w/api.php avec origin=* — fonctionne depuis file:// dans le navigateur
+  // Étape 1 : recherche par nom pour trouver le bon titre d'article
+  // Étape 2 : récupère extrait + image en une seule requête
+
+  const base = 'https://fr.wikipedia.org/w/api.php';
+
+  try {
+    // Recherche
+    const searchUrl = `${base}?action=query&list=search&srsearch=${encodeURIComponent(nom)}&format=json&origin=*&srlimit=1&srnamespace=0`;
+    const sr = await fetch(searchUrl);
+    if (!sr.ok) throw new Error('search failed');
+    const sd = await sr.json();
+    const hits = sd?.query?.search;
+    if (!hits?.length) return null;
+
+    const pageTitle = hits[0].title;
+
+    // Extrait + image
+    const detailUrl = `${base}?action=query&prop=extracts|pageimages&exintro=true&explaintext=true&piprop=original&titles=${encodeURIComponent(pageTitle)}&format=json&origin=*`;
+    const dr = await fetch(detailUrl);
+    if (!dr.ok) throw new Error('detail failed');
+    const dd = await dr.json();
+    const page = Object.values(dd?.query?.pages || {})[0];
+    if (!page || page.missing) return null;
+
+    const resume = page.extract?.trim();
+    if (!resume || resume.length < 60) return null;
+
+    return {
+      resume: resume.slice(0, 900),
+      image: page.original?.source || null,
+    };
+  } catch(e) {
+    return null;
+  }
+}
+
+
+async function enrichirWikipedia(lieux) {
+  // Lots de 8 en parallèle pour aller vite
+  const BATCH = 10;
+  for (let i = 0; i < lieux.length; i += BATCH) {
+    await Promise.all(lieux.slice(i, i + BATCH).map(async lieu => {
+      const wiki = await fetchWikiResume(lieu.alt || lieu.nom);
+      if (!wiki) return;
+      if (wiki.resume && wiki.resume.length > 80) lieu.description = wiki.resume;
+      if (wiki.image && !lieu.image) lieu.image = wiki.image;
+      // Mettre à jour le panneau si ce lieu est ouvert
+      if (S.actif === lieu.id) {
+        const descEl = document.getElementById('p-desc');
+        const imgEl  = document.getElementById('p-img');
+        if (descEl && lieu.description) descEl.textContent = lieu.description;
+        if (imgEl  && lieu.image)       imgEl.src = lieu.image;
+      }
+    }));
+  }
+}
+
+// ── Descriptions de base (s'affichent instantanément) ──────────────
+// Wikipedia enrichit ensuite en arrière-plan
+const DESCRIPTIONS_BASE = {};  // rempli dynamiquement depuis LIEUX_ROME
+
+// ── Chargement principal — liste statique ────────────────────────────
+async function fetchChurches() {
+  showLoader(true);
+  const lieux = LIEUX_ROME.map(item => {
+    let icone = '🏛️', taille = 'md';
+    if      (item.cat === 'basilique-majeure') { icone = '⛪'; taille = 'lg'; }
+    else if (item.cat === 'basilique-mineure') { icone = '🏛️'; taille = 'md'; }
+    else if (item.cat === 'sanctuaire')        { icone = '🕊️'; taille = 'sm'; }
+    else if (item.cat === 'abbatiale')         { icone = '✠';  taille = 'sm'; }
+    else if (item.cat === 'eglise-reliques')   { icone = '✦';  taille = 'sm'; }
+    else if (item.cat === 'catacombe')         { icone = '⚰️'; taille = 'sm'; }
+
+    const desc = item.nom + ' est une ' +
+      ({'basilique-majeure':'basilique majeure patriarcale',
+        'basilique-mineure':'basilique mineure',
+        'sanctuaire':'sanctuaire',
+        'abbatiale':'abbaye',
+        'eglise-reliques':'église historique',
+        'catacombe':'catacombe paléochrétienne'}[item.cat] || item.cat) +
+      ' de Rome.' + (item.style ? ' Style : ' + item.style + '.' : '');
+
+    return {
+      id: item.nom.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+      nom: item.nom,
+      alt: item.alt || '',
+      lat: item.lat,
+      lng: item.lng,
+      categorie: item.cat,
+      tags: item.tags || [],
+      saints: item.saints || [],
+      icone, taille,
+      image: '',
+      infos: [],
+      reliques: getReliques(item.nom),
+      description: desc,
+      annee: item.annee || '—',
+      style: item.style || 'Architecture sacrée',
+    };
+  });
+  showLoader(false);
+  return lieux;
+}
+
+
+
+
+// ── Création des marqueurs ───────────────────────────────────────
+function creerMarqueur(lieu) {
+  const visite = S.visites.has(lieu.id);
+  const icone = L.divIcon({
+    className: '',
+    html: `
+      <div class="mpin">
+        <div class="mouter ${lieu.taille} ${visite ? 'visited' : ''}">
+          <div class="minner">${lieu.icone}</div>
+        </div>
+        <div class="mlabel">${lieu.nom.split(' ').slice(0,3).join(' ')}</div>
+      </div>`,
+    iconSize: lieu.taille==='lg'?[46,56]:lieu.taille==='md'?[40,50]:[34,44],
+    iconAnchor: lieu.taille==='lg'?[23,56]:lieu.taille==='md'?[20,50]:[17,44],
+    popupAnchor: [0, -52],
+  });
+
+  const marker = L.marker([lieu.lat, lieu.lng], { icon: icone })
+    .addTo(S.map)
+    .bindPopup(`
+      <div class="pop-nom">${lieu.nom}</div>
+      <div class="pop-cat">${lieu.categorie} · ${lieu.annee}</div>
+      <div class="pop-btn" onclick="ouvrirLieu('${lieu.id}')">Découvrir →</div>
+    `, { maxWidth:230, minWidth:170, closeButton:false })
+    .on('click', () => ouvrirLieu(lieu.id));
+
+  S.markers[lieu.id] = marker;
+}
+
+function refreshMarqueur(id) {
+  const lieu = S.lieux.find(l => l.id === id);
+  if (!lieu || !S.markers[id]) return;
+  const visite = S.visites.has(id);
+  const outer = S.markers[id].getElement()?.querySelector('.mouter');
+  if (outer) outer.classList.toggle('visited', visite);
+}
+
+// ── Panneau détail ───────────────────────────────────────────────
+function ouvrirLieu(id) {
+  const l = S.lieux.find(x => x.id === id);
+  if (!l) return;
+  S.actif = id;
+
+  document.getElementById('p-img').src = l.image;
+  document.getElementById('p-img').alt = l.nom;
+  const badgeLabels = {
+    'basilique-majeure': 'Basilique Majeure',
+    'basilique-mineure': 'Basilique Mineure',
+    'sanctuaire': 'Sanctuaire',
+    'abbatiale': 'Abbaye',
+    'eglise-reliques': 'Lieu de reliques'
+  };
+  document.getElementById('p-badge').textContent = badgeLabels[l.categorie] || l.categorie;
+  document.getElementById('p-annee').textContent = l.annee && l.annee !== '—' ? l.annee : 'Rome';
+  document.getElementById('p-nom').textContent = l.nom;
+  document.getElementById('p-style').textContent = l.alt ? l.alt : l.style;
+  document.getElementById('p-desc').textContent = l.description;
+
+  // Citation latine contextuelle selon catégorie
+  const cites = {
+    'basilique-majeure': { t:'Haec est domus Domini firmiter aedificata.', s:'Ps 118' },
+    'basilique-mineure': { t:'Locus iste a Deo factus est.', s:'Graduel' },
+    'sanctuaire':        { t:'In loco sancto tuo, Domine.', s:'Ps 27' },
+    'abbatiale':         { t:'Ecce quam bonum et quam iucundum.', s:'Ps 132' },
+    'eglise-reliques':   { t:'Corpora Sanctorum in pace sepulta sunt.', s:'Si 44,14' },
+    'catacombe':         { t:'Pretiosa in conspectu Domini mors sanctorum eius.', s:'Ps 115,15' },
+  };
+  const cite = cites[l.categorie] || { t:'Domus mea domus orationis vocabitur.', s:'Mt 21,13' };
+  document.getElementById('p-cite').textContent = `« ${cite.t} »`;
+  document.getElementById('p-src').textContent = cite.s;
+
+  // Statut ouverture
+  afficherStatut(l.nom);
+
+  // Saints associés
+  const ulSaints = document.getElementById('p-saints');
+  if (ulSaints) {
+    ulSaints.innerHTML = '';
+    const saintsSection = document.getElementById('p-sec-saints');
+    if (l.saints && l.saints.length > 0) {
+      saintsSection && (saintsSection.style.display = '');
+      ulSaints.style.display = '';
+      l.saints.forEach(s => {
+        const li = document.createElement('li'); li.textContent = s;
+        ulSaints.appendChild(li);
+      });
+    } else {
+      saintsSection && (saintsSection.style.display = 'none');
+      ulSaints.style.display = 'none';
+    }
+  }
+
+  // Reliques
+  const ul = document.getElementById('p-info');
+  ul.innerHTML = '';
+  const reliques = l.reliques && l.reliques.length ? l.reliques
+    : [`${l.categorie} de Rome`];
+  reliques.forEach(r => {
+    const li = document.createElement('li'); li.textContent = r;
+    ul.appendChild(li);
+  });
+  const secTitre = document.getElementById('p-sec-titre');
+  if (secTitre) secTitre.textContent = (l.reliques && l.reliques.length) ? 'Reliques & Trésors' : 'Informations';
+
+  // Tags visuels
+  const tagsEl = document.getElementById('p-tags');
+  if (tagsEl) {
+    const afficher = ['caravage','bernin','borromini','raphael','mosaïque','catacombe','tombe-saint','passion','panorama','incontournable','rare','souterrain'];
+    const labels = {caravage:'Caravage',bernin:'Bernin',borromini:'Borromini',raphael:'Raphaël',mosaïque:'Mosaïques','tombe-saint':'Tombe de saint',passion:'Relique de la Passion',catacombe:'Catacombe',panorama:'Vue panoramique',incontournable:'Incontournable',rare:'Insolite',souterrain:'Site souterrain'};
+    const tagsTrouvés = (l.tags||[]).filter(t => afficher.includes(t));
+    tagsEl.innerHTML = tagsTrouvés.map(t => `<span class="ptag">${labels[t]||t}</span>`).join('');
+    tagsEl.style.display = tagsTrouvés.length ? '' : 'none';
+  }
+
+  // Bouton visité
+  majBoutonVisite(S.visites.has(id));
+
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('stats').classList.remove('open');
+}
+
+function majBoutonVisite(visite) {
+  const btn = document.getElementById('btn-mark');
+  btn.textContent = visite ? '✓ Lieu visité' : '☩ Marquer comme visité';
+  btn.classList.toggle('done', visite);
+}
+
+function fermerPanel() {
+  document.getElementById('panel').classList.remove('open');
+  S.actif = null;
+  S.map.closePopup();
+}
+
+// ── Visites ──────────────────────────────────────────────────────
+function toggleVisite(id) {
+  if (!id) return;
+  const l = S.lieux.find(x => x.id === id);
+  if (!l) return;
+
+  if (S.visites.has(id)) {
+    S.visites.delete(id);
+    toast(`${l.nom.split(' ').slice(0,3).join(' ')} retiré`);
+  } else {
+    S.visites.add(id);
+    toast(`✦ ${l.nom.split(' ').slice(0,3).join(' ')} — visité !`);
+  }
+  sauvegarder();
+  updateHeader();
+  refreshMarqueur(id);
+  majBoutonVisite(S.visites.has(id));
+  majStats();
+}
+
+// ── Stats ────────────────────────────────────────────────────────
+function majStats() {
+  const total = S.lieux.length;
+  const v = S.visites.size;
+  const pct = total ? v / total * 100 : 0;
+
+  document.getElementById('s-frac').innerHTML = `${v}<span> / ${total}</span>`;
+  document.getElementById('s-lbl').textContent =
+    v === 0 ? 'Votre pèlerinage commence ici' :
+    v === total ? 'Pèlerinage accompli — Deo gratias !' :
+    `${total - v} lieu${total-v>1?'x':''} restant${total-v>1?'s':''}`;
+  document.getElementById('s-bar').style.width = pct + '%';
+
+  const list = document.getElementById('s-list');
+  list.innerHTML = '';
+  S.lieux.forEach(l => {
+    const ok = S.visites.has(l.id);
+    const div = document.createElement('div');
+    div.className = 'sl-item';
+    div.innerHTML = `
+      <div class="sl-check ${ok?'ok':''}">✓</div>
+      <div class="sl-nom">${l.nom}</div>
+      <div class="sl-type">${l.categorie}</div>`;
+    div.onclick = () => { fermerStats(); ouvrirLieu(l.id); S.map.flyTo([l.lat,l.lng],16,{duration:1.4}); };
+    list.appendChild(div);
+  });
+}
+
+function toggleStats() {
+  const el = document.getElementById('stats');
+  if (el.classList.contains('open')) { fermerStats(); return; }
+  majStats();
+  el.classList.add('open');
+  fermerPanel();
+}
+function fermerStats() { document.getElementById('stats').classList.remove('open'); }
+
+// ── Filtres ──────────────────────────────────────────────────────
+function appliquerFiltre(f) {
+  S.filtre = f;
+  sauvegarder();
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+
+  // Définition des filtres par caractéristiques réelles
+    const FILTRES = {
+    // Catégories
+    'tous':          () => true,
+    'majeures':      l => l.categorie === 'basilique-majeure',
+    'basiliques':    l => l.categorie === 'basilique-mineure',
+    'catacombes':    l => l.categorie === 'catacombe' || (l.tags&&l.tags.includes('catacombe')),
+    // Caractéristiques spirituelles
+    'passion':       l => l.tags&&l.tags.includes('passion'),
+    'tombe-saint':   l => l.tags&&l.tags.includes('tombe-saint'),
+    // Art
+    'mosaïque':      l => l.tags&&l.tags.includes('mosaïque'),
+    'caravage':      l => l.tags&&l.tags.includes('caravage'),
+    'bernin':        l => l.tags&&l.tags.includes('bernin'),
+    'borromini':     l => l.tags&&l.tags.includes('borromini'),
+    // Expériences
+    'panorama':      l => l.tags&&l.tags.includes('panorama'),
+    'rare':          l => l.tags&&l.tags.includes('rare'),
+    // Visites
+    'visites':       l => S.visites.has(l.id),
+    'nonvisites':    l => !S.visites.has(l.id),
+  };
+
+  const fn = FILTRES[f] || (() => true);
+
+  S.lieux.forEach(l => {
+    const m = S.markers[l.id];
+    if (!m) return;
+    const show = fn(l);
+    if (show) { if (!S.map.hasLayer(m)) m.addTo(S.map); }
+    else       { if (S.map.hasLayer(m)) S.map.removeLayer(m); }
+  });
+}
+
+
+// ── Loader ───────────────────────────────────────────────────────
+function showLoader(on) {
+  document.getElementById('loading-bar').classList.toggle('active', on);
+}
+
+// ── Itinéraire ───────────────────────────────────────────────────
+function ouvrirItineraire(id) {
+  const l = S.lieux.find(x => x.id === id);
+  if (!l) return;
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}&travelmode=walking`, '_blank');
+}
+
+// ── Init carte ───────────────────────────────────────────────────
+function initMap() {
+  S.map = L.map('map', {
+    center: [41.8929, 12.4820],
+    zoom: 14,
+    zoomControl: true,
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap, © CARTO',
+    subdomains: 'abcd', maxZoom: 19,
+  }).addTo(S.map);
+
+  S.map.on('click', () => { fermerPanel(); fermerStats(); });
+  S.map.on('moveend', sauvegarder);
+  S.map.on('zoomend', sauvegarder);
+}
+
+// ── Démarrage ────────────────────────────────────────────────────
+async function start() {
+  loadVisites();
+  initMap();
+  enregistrerServiceWorker();
+
+  // Événements
+  document.getElementById('btn-close').onclick = fermerPanel;
+  document.getElementById('btn-stats').onclick = toggleStats;
+  document.getElementById('stats-close').onclick = fermerStats;
+  document.getElementById('btn-mark').onclick = () => toggleVisite(S.actif);
+  document.getElementById('btn-reset').onclick = () => {
+    if (confirm('Réinitialiser toutes vos visites ?')) {
+      S.visites.clear();
+      sauvegarder();
+      updateHeader();
+      S.lieux.forEach(l => rafraichirMarqueur(l.id));
+      majStats();
+      toast('✦ Visites réinitialisées');
+    }
+  };
+  document.getElementById('btn-itin').onclick = () => ouvrirItineraire(S.actif);
+  document.querySelectorAll('.fbtn').forEach(b =>
+    b.addEventListener('click', () => appliquerFiltre(b.dataset.f))
+  );
+
+  // Géolocalisation
+  initGeo();
+
+  // Barre de recherche
+  initRecherche();
+
+  // Fermer intro
+  setTimeout(() => {
+    document.getElementById('intro').classList.add('out');
+    setTimeout(() => document.getElementById('intro').style.display='none', 900);
+  }, 2000);
+
+  // Charger les données — liste fixe + Nominatim pour les coords
+  const lieux = await fetchChurches();
+  S.lieux = lieux;
+  lieux.forEach(creerMarqueur);
+
+  document.getElementById('counter-n').textContent = lieux.length;
+  document.getElementById('map-counter').classList.add('loaded');
+  updateHeader();
+
+  // Restaurer la position de carte sauvegardée
+  if (S._savedCenter && S._savedZoom) {
+    S.map.setView(S._savedCenter, S._savedZoom);
+  }
+
+  // Restaurer le filtre sauvegardé
+  appliquerFiltre(S.filtre || 'tous');
+
+  toast(`✦ ${lieux.length} basiliques chargées — descriptions Wikipedia en cours…`);
+
+  enrichirWikipedia(S.lieux).then(() => {
+    toast('✦ Descriptions chargées');
+  });
+}
+
+const HORAIRES = {"Basilique Saint-Pierre": "Mo-Su 07:00-19:00", "Basilique Saint-Jean-de-Latran": "Mo-Su 07:00-18:30", "Basilique Sainte-Marie-Majeure": "Mo-Su 07:00-19:00", "Basilique Saint-Paul-hors-les-Murs": "Mo-Su 07:00-18:30", "Sainte-Croix-de-Jérusalem": "Mo-Su 07:00-12:45,15:30-19:30", "Saint-Laurent-hors-les-Murs": "Mo-Su 07:30-12:00,16:00-18:00", "Saint-Sébastien-hors-les-Murs": "Mo-Sa 09:00-17:30", "Saint-Clément": "Mo-Sa 09:00-12:30,15:00-18:00; Su 12:00-18:00", "Sainte-Sabine": "Mo-Su 08:15-12:30,15:30-18:00", "Sainte-Marie-du-Trastevere": "Mo-Su 07:30-21:00", "Sainte-Marie-in-Cosmedin": "Mo-Su 09:30-13:00,14:00-17:00", "Sainte-Cécile-du-Trastevere": "Mo-Su 09:30-13:00,16:00-19:00", "Saints-Quatre-Couronnés": "Mo-Su 06:30-12:30,15:30-20:00", "Saint-Chrysogone": "Mo-Su 08:00-12:00,16:00-19:00", "Sainte-Agnès-hors-les-Murs": "Tu-Su 09:00-12:00,16:00-18:00", "Saint-Pancrace": "Mo-Su 08:00-12:30,16:00-19:00", "Sainte-Anastasie": "Mo-Su 09:00-12:00,16:00-19:00", "Saints-Nérée-et-Achillée": "Tu-Su 09:30-12:30,16:00-18:00", "Saint-Marc-l'Évangéliste": "Mo-Su 08:00-12:00,16:00-19:00", "Sainte-Praxède": "Mo-Su 07:30-12:00,16:00-18:30", "Sainte-Pudentienne": "Mo-Sa 08:30-12:00,15:00-18:00; Su 09:00-12:00", "Saints-Jean-et-Paul": "Mo-Su 08:30-12:00,15:30-18:00", "Saint-Barthélemy-à-l'Ile": "Mo-Su 09:00-13:00,15:00-17:00", "Sainte-Marie-de-la-Minerve": "Mo-Fr 07:20-19:00; Sa 07:20-19:00; Su 08:00-19:00", "Saint-Augustin": "Mo-Su 07:45-12:00,16:00-19:30", "Saint-Louis-des-Français": "Mo-We 09:30-12:45,14:30-19:00; Th-Su 09:30-12:45,14:30-19:00", "Sainte-Marie-du-Peuple": "Mo-Sa 07:00-12:00,16:00-19:00; Su 08:00-13:30,16:30-19:30", "Sainte-Marie-de-la-Victoire": "Mo-Su 07:00-12:00,15:30-18:00", "Saint-Pierre-aux-Liens": "Mo-Su 08:00-12:30,15:00-19:00", "Saint-Pierre-en-Montorio": "Mo-Su 08:00-12:00,15:00-18:00", "Saint-Sylvestre-in-Capite": "Mo-Su 07:00-19:00", "Le Gesù": "Mo-Su 07:00-12:30,16:00-19:45", "Saint-Ignace-de-Loyola": "Mo-Su 07:30-19:00", "Saint-François-à-Ripa": "Mo-Su 07:00-13:00,15:00-19:30", "Sainte-Marie-de-l'Ara Coeli": "Mo-Su 09:00-17:30", "Saints-Côme-et-Damien": "Mo-Su 10:00-13:00,15:00-18:00", "Saint-Georges-au-Vélabre": "Mo-Su 10:00-13:00", "Saint-Nicolas-en-Prison": "Su 10:00-13:00", "Sainte-Marie-in-Campitelli": "Mo-Su 07:00-12:00,16:00-19:00", "Saint-Jean-des-Florentins": "Mo-Su 07:30-12:00,17:00-19:00", "Sant'Andrea della Valle": "Mo-Su 07:30-12:00,16:30-19:30", "Saint-Laurent-in-Lucina": "Mo-Su 08:00-12:00,17:00-20:00", "Saint-Laurent-in-Damaso": "Mo-Su 07:30-12:30,17:00-19:30", "Saint-Eustache": "Mo-Su 08:30-13:00,16:00-19:30", "Saint-Grégoire-le-Grand": "Mo-Su 09:30-13:00", "Sainte-Balbine": "Su 10:00-13:00", "Saints-Marcellin-et-Pierre": "Mo-Su 08:00-12:00,16:00-18:00", "Sainte-Marie-des-Anges": "Mo-Su 07:00-19:30", "Saint-Bernard-aux-Thermes": "Mo-Su 07:00-12:00,17:00-19:00", "Saint-Onuphre-au-Janicule": "Mo-Sa 08:00-13:00", "Saint-Jean-à-la-Porte-Latine": "Mo-Su 09:00-12:00,15:00-18:00", "Saints-Boniface-et-Alexis": "Mo-Su 09:00-12:00,15:30-18:00", "Sainte-Marie-in-Via": "Mo-Su 07:00-12:00,16:00-19:30", "Trinité-des-Monts": "Mo-Su 06:30-20:00", "Saint-André-au-Quirinal": "We-Mo 10:00-12:00,15:00-18:00", "Saint-Charles-aux-Quatre-Fontaines": "Mo-Fr 10:00-13:00,15:00-18:00; Sa-Su 10:00-13:00", "Saint-Sylvestre-au-Quirinal": "Su 10:00-12:00", "Saints-Apôtres": "Mo-Su 07:00-12:00,16:00-19:00", "Saint-Étienne-le-Rond": "Tu-Sa 10:00-13:00,14:00-17:00; Su 10:00-13:00", "Saints-Ambroise-et-Charles": "Mo-Su 07:00-12:30,16:30-19:30", "Sainte-Marie-Transpontine": "Mo-Su 06:30-12:00,16:00-19:30", "Sainte-Marie-de-Lorette": "Mo-Su 09:00-12:00,16:00-19:00", "Saint-Théodore": "Su 09:30-13:00", "Saint-Vital": "Mo-Su 08:00-12:00,16:00-19:00", "Sainte-Marie-de-la-Paix": "Tu-Fr 10:00-16:00; Sa-Su 10:00-18:00", "Chiesa Nuova": "Mo-Su 08:00-12:00,16:00-19:30", "Sainte-Marie-in-Domnica": "Tu-Su 09:00-12:30", "Saint-Martin-aux-Monts": "Mo-Su 08:00-12:00,16:00-19:00", "Sainte-Prisque": "Su 09:00-12:00", "Panthéon — Sainte-Marie-des-Martyrs": "Mo-Su 09:00-19:00", "Sainte-Marie-in-Via-Lata": "Mo-Su 09:00-12:00,15:30-18:30", "Sanctuaire de la Scala Santa": "Mo-Su 06:30-13:00,15:00-18:30", "Abbaye des Trois-Fontaines": "Mo-Su 08:00-13:00,15:30-19:30", "Catacombes de Saint-Calixte": "Th-Tu 09:00-12:00,14:00-17:00", "Catacombes de Sainte-Priscille": "Tu-Su 09:00-12:00,14:00-17:00", "Catacombes de Saint-Sébastien": "Mo-Sa 10:00-17:00", "Domine Quo Vadis": "Mo-Su 08:00-18:30", "Saint-Joseph-des-Charpentiers": "Mo-Su 09:00-12:00,14:30-18:00", "Saint-André-des-Fratte": "Mo-Su 06:30-13:00,16:00-19:30", "Saint-Sauveur-in-Lauro": "Mo-Su 09:00-12:00,16:00-18:00", "Saint-Pantaléon": "Mo-Su 08:00-12:00,17:00-19:30", "Sainte-Marie-du-Suffrage": "Mo-Su 08:00-12:00,16:00-19:00", "Saint-Benoît-in-Piscinula": "Mo-Su 10:00-12:30,16:00-18:30", "Saint-Laurent-in-Panisperna": "Su 09:00-13:00", "San Paolo alla Regola": "Sa-Su 10:00-13:00", "Saint-Marcel-au-Corso": "Mo-Su 07:00-20:00"};
+
+// ── Parser et calcul du statut d'ouverture (format OSM opening_hours) ────────
+// Format supporté : "Mo-Su 08:00-12:00,16:00-19:00; Su 10:00-13:00"
+// Jours OSM : Mo Tu We Th Fr Sa Su
+
+const JOURS_OSM = { Mo:1, Tu:2, We:3, Th:4, Fr:5, Sa:6, Su:0 };
+
+function parseOSMHoraires(str) {
+  // Retourne un tableau de règles : [{ jours: Set<0-6>, creneaux: [[hMin,hMax]] }]
+  if (!str) return [];
+  const regles = [];
+  for (const partie of str.split(';')) {
+    const p = partie.trim();
+    if (!p) continue;
+    // Séparer jours et horaires
+    const m = p.match(/^([A-Za-z,\- ]+?)\s+([\d:,\- ]+)$/);
+    if (!m) continue;
+    const jourStr = m[1].trim();
+    const horStr  = m[2].trim();
+
+    // Parser les jours
+    const jours = new Set();
+    for (const seg of jourStr.split(',')) {
+      const s = seg.trim();
+      if (s.includes('-')) {
+        const [d1, d2] = s.split('-').map(d => JOURS_OSM[d.trim()]);
+        if (d1 === undefined || d2 === undefined) continue;
+        // Parcourir de d1 à d2 (cyclique lundi-dimanche)
+        let j = d1;
+        for (let n = 0; n <= 6; n++) {
+          jours.add(j);
+          if (j === d2) break;
+          j = (j % 7) + 1 === 8 ? 1 : (j === 6 ? 0 : j + 1);
+          // Simplification : jours OSM Mo=1..Su=0
+          j = ((j) % 7);
+          if (n === 0) j = JOURS_OSM[s.split('-')[0].trim()];
+        }
+        // Approche simple : plage Mo-Su = tous, Mo-Sa = 1-6, etc.
+        const debut = JOURS_OSM[s.split('-')[0].trim()];
+        const fin   = JOURS_OSM[s.split('-')[1].trim()];
+        if (debut === undefined || fin === undefined) continue;
+        // Convertir en suite 0-6 (0=dim)
+        const ALL = [1,2,3,4,5,6,0]; // Lu→Di
+        let actif = false;
+        for (const j2 of ALL) {
+          if (j2 === debut) actif = true;
+          if (actif) jours.add(j2);
+          if (j2 === fin) break;
+        }
+      } else {
+        const j = JOURS_OSM[s.trim()];
+        if (j !== undefined) jours.add(j);
+      }
+    }
+
+    // Parser les créneaux horaires
+    const creneaux = [];
+    for (const cren of horStr.split(',')) {
+      const c = cren.trim();
+      const hm = c.match(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/);
+      if (!hm) continue;
+      const debut = parseInt(hm[1]) * 60 + parseInt(hm[2]);
+      const fin2  = parseInt(hm[3]) * 60 + parseInt(hm[4]);
+      creneaux.push([debut, fin2]);
+    }
+
+    if (jours.size > 0 && creneaux.length > 0) {
+      regles.push({ jours, creneaux });
+    }
+  }
+  return regles;
+}
+
+// Cache parsé pour éviter de re-parser à chaque ouverture
+const _horairesCache = {};
+
+function calculerStatut(nom) {
+  const horStr = HORAIRES[nom];
+  if (!horStr) return null;
+
+  // Parser et mettre en cache
+  if (!_horairesCache[nom]) {
+    _horairesCache[nom] = parseOSMHoraires(horStr);
+  }
+  const regles = _horairesCache[nom];
+  if (!regles.length) return null;
+
+  // Heure locale Rome
+  const now    = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
+  const jourJS = now.getDay();  // 0=dim, 1=lun... (identique OSM Su=0)
+  const mins   = now.getHours() * 60 + now.getMinutes();
+
+  // Trouver la règle applicable aujourd'hui
+  let creneaux = null;
+  for (const r of regles) {
+    if (r.jours.has(jourJS)) { creneaux = r.creneaux; break; }
+  }
+
+  if (!creneaux) {
+    return { ouvert: false, label: 'Fermé aujourd\'hui', horaire: '' };
+  }
+
+  // Vérifier si on est dans un créneau ouvert
+  for (const [ouv, ferm] of creneaux) {
+    if (mins >= ouv && mins < ferm) {
+      const fH = Math.floor(ferm / 60);
+      const fM = String(ferm % 60).padStart(2, '0');
+      return { ouvert: true, label: 'Ouvert', horaire: `jusqu'à ${fH}h${fM}` };
+    }
+  }
+
+  // Trouver la prochaine ouverture aujourd'hui
+  for (const [ouv] of creneaux) {
+    if (mins < ouv) {
+      const oH = Math.floor(ouv / 60);
+      const oM = String(ouv % 60).padStart(2, '0');
+      return { ouvert: false, label: 'Fermé', horaire: `ouvre à ${oH}h${oM}` };
+    }
+  }
+
+  return { ouvert: false, label: 'Fermé', horaire: 'fermé pour aujourd\'hui' };
+}
+
+function afficherStatut(nom) {
+  const wrap = document.getElementById('p-statut-wrap');
+  const puce = document.getElementById('p-statut-puce');
+  const txt  = document.getElementById('p-statut-txt');
+  const hor  = document.getElementById('p-statut-horaire');
+  if (!wrap) return;
+
+  const s = calculerStatut(nom);
+  if (!s) { wrap.style.display = 'none'; return; }
+
+  wrap.style.display = 'flex';
+  const cls = s.ouvert ? 'ouvert' : 'ferme';
+  puce.className = 'statut-puce ' + cls;
+  txt.className  = 'statut-txt '  + cls;
+  txt.textContent = s.label;
+  hor.textContent = s.horaire ? ' — ' + s.horaire : '';
+}
+
+
+// ── Badges / Gamification ──────────────────────────────────────────
+const BADGES = [
+  // ── Pèlerinages classiques ──────────────────────────────────
+  {
+    id: 'quatre-majeures',
+    nom: '4 Basiliques Majeures',
+    icone: '⛪',
+    desc: 'Visiter les 4 basiliques patriarcales de Rome',
+    condition: lieux => {
+      const majeures = lieux.filter(l => l.categorie === 'basilique-majeure').map(l => l.id);
+      return { requis: majeures, total: majeures.length };
+    },
+  },
+  {
+    id: 'sept-eglises',
+    nom: '7 Églises du Pèlerin',
+    icone: '🕯️',
+    desc: 'Le pèlerinage de saint Philippe Néri (XVIe s.)',
+    condition: lieux => {
+      const sept = lieux.filter(l =>
+        ['basilique saint-pierre','basilique saint-jean-de-latran','basilique sainte-marie-majeure',
+         'basilique saint-paul-hors-les-murs','sainte-croix-de-jérusalem',
+         'saint-sébastien-hors-les-murs','saint-laurent-hors-les-murs']
+        .some(n => l.nom.toLowerCase().includes(n.split(' ').slice(-1)[0].toLowerCase()) ||
+                   n.includes(l.nom.toLowerCase().substring(0,10)))
+      ).map(l => l.id);
+      // Méthode directe par ID
+      const ids7 = lieux.filter(l =>
+        ['Basilique Saint-Pierre','Basilique Saint-Jean-de-Latran','Basilique Sainte-Marie-Majeure',
+         'Basilique Saint-Paul-hors-les-Murs','Sainte-Croix-de-Jérusalem',
+         'Saint-Sébastien-hors-les-Murs','Saint-Laurent-hors-les-Murs']
+        .includes(l.nom)
+      ).map(l => l.id);
+      return { requis: ids7, total: 7 };
+    },
+  },
+  {
+    id: 'trastevere',
+    nom: 'Quartier du Trastevere',
+    icone: '🌿',
+    desc: 'Toutes les églises du Trastevere',
+    condition: lieux => {
+      const ids = lieux.filter(l =>
+        ['Sainte-Marie-du-Trastevere','Sainte-Cécile-du-Trastevere',
+         'Saint-Chrysogone','Saint-François-à-Ripa','Saint-Calliste',
+         'Saint-Benoît-in-Piscinula','Saint-Jean-Baptiste-des-Génois']
+        .includes(l.nom)
+      ).map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'mosaiques',
+    nom: 'Routes des Mosaïques',
+    icone: '🔶',
+    desc: 'Toutes les grandes mosaïques paléochrétiennes',
+    condition: lieux => {
+      const ids = lieux.filter(l => l.tags && l.tags.includes('mosaïque')).map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'caravage',
+    nom: 'Sur les Pas du Caravage',
+    icone: '🎨',
+    desc: 'Toutes les églises avec des œuvres du Caravage',
+    condition: lieux => {
+      const ids = lieux.filter(l => l.tags && l.tags.includes('caravage')).map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'passion',
+    nom: 'Reliques de la Passion',
+    icone: '✝️',
+    desc: 'Tous les lieux conservant des reliques de la Passion',
+    condition: lieux => {
+      const ids = lieux.filter(l => l.tags && l.tags.includes('passion')).map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'catacombes',
+    nom: 'Sous la Terre des Martyrs',
+    icone: '⚰️',
+    desc: 'Visiter les 3 grandes catacombes de Rome',
+    condition: lieux => {
+      const ids = lieux.filter(l => l.categorie === 'catacombe').map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'bernin-borromini',
+    nom: 'Baroque Romain',
+    icone: '🏛️',
+    desc: "Les chefs-d'œuvre du Bernin et de Borromini",
+    condition: lieux => {
+      const ids = lieux.filter(l => l.tags && (l.tags.includes('bernin') || l.tags.includes('borromini'))).map(l => l.id);
+      return { requis: ids, total: ids.length };
+    },
+  },
+  {
+    id: 'gran-pellegrinaggio',
+    nom: 'Grand Pèlerin de Rome',
+    icone: '🌟',
+    desc: 'Visiter plus de 50 lieux saints',
+    condition: lieux => {
+      const total = lieux.length;
+      const requis = lieux.map(l => l.id); // tous
+      return { requis, total: 50, seuil: 50 };
+    },
+  },
+];
+
+// Calculer l'état d'un badge
+function calculerBadge(badge) {
+  const { requis, total, seuil } = badge.condition(S.lieux);
+  const visites = requis.filter(id => S.visites.has(id));
+  const objectif = seuil || total;
+  const compte = seuil ? S.visites.size : visites.length;
+  return {
+    compte: Math.min(compte, objectif),
+    total: objectif,
+    debloque: compte >= objectif,
+    pct: Math.min(100, Math.round(compte / objectif * 100)),
+  };
+}
+
+// Rendre les badges dans le panneau
+function renderBadges() {
+  const grid = document.getElementById('badges-grid');
+  if (!grid) return;
+
+  // Détecter nouveaux déverrouillages
+  const ancienEtat = JSON.parse(sessionStorage.getItem('rs_badges') || '{}');
+  const nouvelEtat = {};
+
+  grid.innerHTML = BADGES.map(badge => {
+    const { compte, total, debloque, pct } = calculerBadge(badge);
+    nouvelEtat[badge.id] = debloque;
+    const nouveau = debloque && !ancienEtat[badge.id];
+    return `
+      <div class="badge-item ${debloque ? 'unlocked' : 'locked'} ${nouveau ? 'just-unlocked' : ''}"
+           title="${badge.desc}">
+        <span class="badge-check">✦</span>
+        <span class="badge-icone">${badge.icone}</span>
+        <span class="badge-nom">${badge.nom}</span>
+        <span class="badge-progress">${compte} / ${total}</span>
+        <div class="badge-bar">
+          <div class="badge-bar-fill" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  sessionStorage.setItem('rs_badges', JSON.stringify(nouvelEtat));
+
+  // Toast si nouveau badge déverrouillé
+  const nouveaux = BADGES.filter(b => nouvelEtat[b.id] && !ancienEtat[b.id]);
+  if (nouveaux.length > 0) {
+    setTimeout(() => {
+      toast(`${nouveaux[0].icone} Badge déverrouillé : ${nouveaux[0].nom} !`, 5000);
+    }, 300);
+  }
+}
+
+// ── Géolocalisation & Proximité ────────────────────────────────────
+const GEO = {
+  marker: null,    // marqueur position utilisateur
+  cercle: null,    // cercle de rayon
+  rayon: 500,      // rayon actif en mètres
+  pos: null,       // {lat, lng} position actuelle
+};
+
+function distanceM(lat1, lng1, lat2, lng2) {
+  // Haversine simplifié (précis à Rome)
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 +
+    Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function afficherProximite() {
+  if (!GEO.pos) return;
+  const { lat, lng } = GEO.pos;
+  const r = GEO.rayon;
+
+  // Filtrer les lieux dans le rayon
+  const proches = S.lieux
+    .map(l => ({ lieu: l, dist: distanceM(lat, lng, l.lat, l.lng) }))
+    .filter(x => x.dist <= r)
+    .sort((a, b) => a.dist - b.dist);
+
+  const el = document.getElementById('geo-result');
+  if (proches.length === 0) {
+    el.innerHTML = `<span>Aucun lieu à ${r < 1000 ? r+'m' : (r/1000)+'km'}</span>`;
+  } else {
+    el.innerHTML = `<strong>${proches.length}</strong> lieu${proches.length > 1 ? 'x' : ''} à ${r < 1000 ? r+'m' : (r/1000)+'km'}`;
+  }
+
+  // Mettre à jour le cercle sur la carte
+  if (GEO.cercle) GEO.cercle.remove();
+  GEO.cercle = L.circle([lat, lng], {
+    radius: r,
+    color: 'rgba(201,169,110,0.8)',
+    fillColor: 'rgba(201,169,110,0.06)',
+    fillOpacity: 1,
+    weight: 1.5,
+    dashArray: '6,4',
+  }).addTo(S.map);
+
+  // Surligner les marqueurs proches
+  S.lieux.forEach(l => {
+    const m = S.markers[l.id];
+    if (!m) return;
+    const outer = m.getElement()?.querySelector('.mouter');
+    if (!outer) return;
+    const estProche = proches.some(x => x.lieu.id === l.id);
+    outer.style.opacity = estProche || proches.length === 0 ? '1' : '0.35';
+  });
+
+  // Toast avec le plus proche
+  if (proches.length > 0) {
+    const p = proches[0];
+    const distStr = p.dist < 1000 ? Math.round(p.dist)+'m' : (p.dist/1000).toFixed(1)+'km';
+    toast(`📍 Le plus proche : ${p.lieu.nom} (${distStr})`);
+  }
+}
+
+function reinitOpacite() {
+  S.lieux.forEach(l => {
+    const outer = S.markers[l.id]?.getElement()?.querySelector('.mouter');
+    if (outer) outer.style.opacity = '1';
+  });
+  if (GEO.cercle) { GEO.cercle.remove(); GEO.cercle = null; }
+}
+
+function initGeo() {
+  const btn    = document.getElementById('btn-geo');
+  const panel  = document.getElementById('geo-panel');
+  const rayons = document.querySelectorAll('.geo-btn[data-r]');
+
+  // Toggle panneau
+  btn.addEventListener('click', () => {
+    const ouvert = panel.classList.toggle('open');
+    btn.classList.toggle('actif', ouvert);
+    if (!ouvert) { reinitOpacite(); return; }
+
+    if (!navigator.geolocation) {
+      document.getElementById('geo-result').textContent = 'GPS non disponible';
+      return;
+    }
+
+    document.getElementById('geo-result').textContent = 'Localisation…';
+
+    navigator.geolocation.getCurrentPosition(pos => {
+      GEO.pos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+
+      // Placer le marqueur utilisateur
+      if (GEO.marker) GEO.marker.remove();
+      GEO.marker = L.marker([GEO.pos.lat, GEO.pos.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: '<div class="marker-moi"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        }),
+        zIndexOffset: 1000,
+      }).addTo(S.map);
+
+      // Centrer la carte sur la position
+      S.map.flyTo([GEO.pos.lat, GEO.pos.lng], 15, { duration: 1.5 });
+
+      afficherProximite();
+
+    }, err => {
+      const msgs = {
+        1: 'Permission refusée',
+        2: 'Position indisponible',
+        3: 'Délai dépassé',
+      };
+      document.getElementById('geo-result').textContent = msgs[err.code] || 'Erreur GPS';
+    }, { timeout: 8000, enableHighAccuracy: true });
+  });
+
+  // Changer le rayon
+  rayons.forEach(b => {
+    b.addEventListener('click', () => {
+      rayons.forEach(x => x.classList.remove('actif'));
+      b.classList.add('actif');
+      GEO.rayon = parseInt(b.dataset.r);
+      if (GEO.pos) afficherProximite();
+    });
+  });
+
+  // Fermer si clic sur la carte
+  S.map.on('click', () => {
+    panel.classList.remove('open');
+    btn.classList.remove('actif');
+    reinitOpacite();
+  });
+}
+
+// ── Recherche ──────────────────────────────────────────────────────
+function initRecherche() {
+  const input   = document.getElementById('search-input');
+  const results = document.getElementById('search-results');
+  if (!input || !results) return;
+
+  // Normalise : minuscules, sans accents
+  function norm(s) {
+    return (s || '').toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[''`]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  // Surligne les mots cherchés dans le texte
+  function hl(texte, q) {
+    const mots = norm(q).split(' ').filter(m => m.length > 1);
+    let out = texte;
+    mots.forEach(m => {
+      const re = new RegExp('(' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+      out = out.replace(re, '<mark>$1</mark>');
+    });
+    return out;
+  }
+
+  function chercher(q) {
+    const qn = norm(q);
+    if (!qn || qn.length < 2) {
+      results.classList.remove('open');
+      return;
+    }
+    const mots = qn.split(' ').filter(Boolean);
+
+    const hits = S.lieux.map(l => {
+      const nomN = norm(l.nom) + ' ' + norm(l.alt || '') + ' ' + (l.tags||[]).join(' ');
+      // Chercher aussi dans les reliques
+      const reliquesTexte = (l.reliques || []).join(' ');
+      const reliquesN = norm(reliquesTexte);
+
+      let score = 0;
+      let reliqueTrouvee = '';
+
+      // Score sur le nom
+      if (nomN === qn) score = 100;
+      else if (nomN.startsWith(qn)) score = 80;
+      else if (nomN.includes(qn)) score = 60;
+      else {
+        const c = mots.filter(m => nomN.includes(m));
+        score = c.length * 20;
+      }
+
+      // Bonus si trouvé dans les reliques
+      if (score === 0 && reliquesN.includes(qn)) {
+        score = 30;
+        // Trouver la relique qui matche pour l'afficher
+        reliqueTrouvee = (l.reliques || []).find(r => norm(r).includes(qn)) || '';
+      } else if (score === 0) {
+        const c = mots.filter(m => reliquesN.includes(m));
+        if (c.length >= 2) {
+          score = 15;
+          reliqueTrouvee = (l.reliques || []).find(r => mots.some(m => norm(r).includes(m))) || '';
+        }
+      }
+
+      return { lieu: l, score, reliqueTrouvee };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 10);
+
+    if (hits.length === 0) {
+      results.innerHTML = '<div class="sr-empty">Aucun résultat</div>';
+    } else {
+      results.innerHTML = hits.map(({ lieu: l, reliqueTrouvee }) => {
+        const catLabel = {
+          'basilique-majeure': 'Majeure',
+          'basilique': 'Basilique',
+          'sanctuaire': 'Sanctuaire',
+          'abbatiale': 'Abbaye',
+          'eglise-reliques': 'Reliques'
+        }[l.categorie] || l.categorie;
+
+        const relHtml = reliqueTrouvee
+          ? `<span class="sr-relique">✦ ${hl(reliqueTrouvee, q)}</span>`
+          : '';
+
+        return `<div class="sr-item" data-id="${l.id}" tabindex="0">
+          <span class="sr-icone">${l.icone}</span>
+          <span class="sr-nom">${hl(l.nom, q)}${relHtml}</span>
+          <span class="sr-cat">${catLabel}</span>
+        </div>`;
+      }).join('');
+
+      results.querySelectorAll('.sr-item').forEach(el => {
+        const go = () => {
+          const lieu = S.lieux.find(l => l.id === el.dataset.id);
+          if (!lieu) return;
+          S.map.flyTo([lieu.lat, lieu.lng], 17, { duration: 1.2 });
+          setTimeout(() => ouvrirLieu(lieu.id), 900);
+          input.value = lieu.nom;
+          results.classList.remove('open');
+        };
+        el.addEventListener('click', go);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      });
+    }
+    results.classList.add('open');
+  }
+
+  input.addEventListener('input', () => chercher(input.value));
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      results.classList.remove('open');
+      input.value = '';
+      input.blur();
+    }
+    if (e.key === 'Enter') {
+      const premier = results.querySelector('.sr-item');
+      if (premier) premier.click();
+    }
+    if (e.key === 'ArrowDown') {
+      const items = results.querySelectorAll('.sr-item');
+      if (items.length) { e.preventDefault(); items[0].focus(); }
+    }
+  });
+
+  // Navigation clavier dans les résultats
+  results.addEventListener('keydown', e => {
+    const items = [...results.querySelectorAll('.sr-item')];
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && idx < items.length - 1) { e.preventDefault(); items[idx+1].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (idx <= 0) input.focus(); else items[idx-1].focus(); }
+    if (e.key === 'Escape') { results.classList.remove('open'); input.focus(); }
+  });
+
+  // Fermer si clic ailleurs
+  document.addEventListener('click', e => {
+    if (!document.getElementById('search-wrap').contains(e.target))
+      results.classList.remove('open');
+  });
+}
+
+
+// ── Service Worker (PWA — mode hors-ligne) ──────────────────────────────────
+const SW_CODE = `
+const CACHE = 'roma-sancta-v1';
+const PRECACHE = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=EB+Garamond:ital,wght@0,400;1,400&display=swap',
+  'https://a.basemaps.cartocdn.com/dark_all/14/8507/5936.png',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(PRECACHE).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', e => {
+  // Stratégie : Cache first pour les tuiles de carte et assets statiques
+  // Network first pour Wikipedia (contenu dynamique)
+  const url = e.request.url;
+  const isWiki = url.includes('wikipedia.org');
+  const isTile = url.includes('carto') || url.includes('tile');
+
+  if (isWiki) {
+    // Network first — si hors-ligne, renvoyer null (pas de crash)
+    e.respondWith(
+      fetch(e.request).catch(() => new Response('{}', {
+        headers: { 'Content-Type': 'application/json' }
+      }))
+    );
+    return;
+  }
+
+  if (isTile || url.includes('unpkg') || url.includes('fonts.gstatic') || url.includes('fonts.googleapis')) {
+    // Cache first
+    e.respondWith(
+      caches.match(e.request).then(cached => {
+        if (cached) return cached;
+        return fetch(e.request).then(res => {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone)).catch(() => {});
+          return res;
+        }).catch(() => new Response('', { status: 503 }));
+      })
+    );
+    return;
+  }
+
+  // Défaut : network avec fallback cache
+  e.respondWith(
+    fetch(e.request).catch(() => caches.match(e.request))
+  );
+});
+`;
+
+function enregistrerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    // Créer le SW depuis un blob (compatible file://)
+    const blob = new Blob([SW_CODE], { type: 'application/javascript' });
+    const url  = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(url, { scope: './' })
+      .then(reg => {
+        console.log('Roma Sancta SW enregistré');
+        // Pré-cacher les tuiles autour de Rome au 1er chargement
+        if (reg.installing) {
+          reg.installing.addEventListener('statechange', e => {
+            if (e.target.state === 'activated') precacherTuiles();
+          });
+        }
+      })
+      .catch(e => console.log('SW non disponible (file://) :', e.message));
+  } catch(e) { /* file:// peut bloquer les blob URLs */ }
+}
+
+async function precacherTuiles() {
+  // Pré-cacher les tuiles des zooms 13–15 autour de Rome
+  // pour que la carte fonctionne hors-ligne
+  try {
+    const cache = await caches.open('roma-sancta-v1');
+    const zoom14Tiles = [];
+    // Tuiles zoom 14 couvrant Rome (lat 41.79–41.97, lng 12.38–12.62)
+    for (let x = 8502; x <= 8515; x++) {
+      for (let y = 5932; y <= 5943; y++) {
+        const sub = ['a','b','c','d'][Math.floor(Math.random()*4)];
+        zoom14Tiles.push(`https://${sub}.basemaps.cartocdn.com/dark_all/14/${x}/${y}.png`);
+      }
+    }
+    // Zoom 13
+    for (let x = 4251; x <= 4257; x++) {
+      for (let y = 2966; y <= 2971; y++) {
+        const sub = ['a','b','c','d'][Math.floor(Math.random()*4)];
+        zoom14Tiles.push(`https://${sub}.basemaps.cartocdn.com/dark_all/13/${x}/${y}.png`);
+      }
+    }
+    await Promise.allSettled(
+      zoom14Tiles.map(url =>
+        fetch(url).then(r => r.ok ? cache.put(url, r) : null).catch(() => {})
+      )
+    );
+    console.log(`${zoom14Tiles.length} tuiles mises en cache`);
+  } catch(e) {}
+}
+
+// Bouton "Installer l'app" (PWA install prompt)
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Afficher un bouton discret dans le header
+  const btn = document.getElementById('btn-install');
+  if (btn) btn.style.display = 'flex';
+});
+
+function installerApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') toast('✦ Roma Sancta installée !');
+    deferredPrompt = null;
+    const btn = document.getElementById('btn-install');
+    if (btn) btn.style.display = 'none';
+  });
+}
+
+
+document.addEventListener('DOMContentLoaded', start);
+</script>
+</body>
+</html>
